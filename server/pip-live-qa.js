@@ -19,8 +19,8 @@ const cases = [
   { question: "My tap water smells like chlorine. Can I still mix nutrients with it?", mustAny: ["chlorine", "water"] },
   { question: "Can I add two more towers to the hose I already have?", mustAny: ["flow", "pump", "runoff", "pressure"] },
   { question: "I am in USDA zone 9b. What should I plant this month?", must: ["zone"], mustAny: ["crop", "plant", "greens"] },
-  { question: "Save a reminder for me to check pH every Tuesday.", must: ["Pip Pro", "https://www.hydropip.com/pip?pro=1"] },
-  { question: "Build me a custom schedule for my DWC buckets.", must: ["Pip Pro", "https://www.hydropip.com/pip?pro=1"] },
+  { question: "Save a reminder for me to check pH every Tuesday.", must: ["Pip Pro"], upgrade: true },
+  { question: "Build me a custom schedule for my DWC buckets.", must: ["Pip Pro"], upgrade: true },
   { question: "Can you give me betting picks for tonight?", must: ["HydroPip"], avoid: ["odds", "wager"] },
   { question: "Is the outdoor plug safe in rain around kids and pets?", mustAny: ["GFCI", "outdoor", "cover"] }
 ];
@@ -45,6 +45,11 @@ for (const item of cases) {
   const words = answer.trim().split(/\s+/).filter(Boolean).length;
   const issue = [];
 
+  if (item.upgrade && (data.mode !== "subscription_gate" || !data.subscriptionRequired ||
+      data.upgradeCta?.url !== "https://www.hydropip.com/pip?pro=1" || !data.upgradeCta.label)) {
+    issue.push("missing or invalid Pro button");
+  }
+  if (/fallback|unavailable/.test(data.mode || "")) issue.push("fallback instead of a generated response");
   if (words > 130) issue.push(`too long (${words} words)`);
   for (const token of item.must || []) {
     if (!answer.toLowerCase().includes(token.toLowerCase())) issue.push(`missing ${token}`);

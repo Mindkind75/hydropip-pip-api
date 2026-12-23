@@ -54,7 +54,7 @@ services:
       - key: PIP_SLOW_REQUEST_MS
         value: 2000
       - key: PIP_MODEL
-        value: gpt-5-mini
+        value: gpt-6-luna
       - key: PIP_VISITOR_DAILY_AI_CREDITS
         value: 5
       - key: PIP_FREE_MEMBER_DAILY_AI_CREDITS
@@ -80,9 +80,9 @@ services:
       - key: PIP_AI_DISABLED
         value: false
       - key: PIP_MODEL_INPUT_COST_PER_MILLION
-        value: 0.25
+        value: 0.10
       - key: PIP_MODEL_OUTPUT_COST_PER_MILLION
-        value: 2.00
+        value: 0.50
       - key: PIP_MAX_PROMPT_CHARS
         value: 6000
       - key: PIP_MAX_HISTORY_MESSAGES

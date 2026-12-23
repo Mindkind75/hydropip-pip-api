@@ -1,3 +1,4 @@
+import {chatModel} from "./pipModels.js";
 import {dailyGuidance} from './pipGuidance.js';
 import {answerModelOptions, readableAnswer, readableRecords, readableHistory, savedTimeZones} from './pipAnswerPresentation.js';
 import {explainSavedTask} from './savedTaskExplanation.js';
@@ -543,7 +544,7 @@ async function answerPip({ message, image, profile, subscription, history = [], 
     return fallbackResult({ trimmed, recentHistory, retrieval, subscription, projectContext, userId, projectId, projectMemory, answerContext });
   }
 
-  const model = process.env.PIP_MODEL || "gpt-5-mini";
+  const model = chatModel();
   if (typeof beforeAiCall === "function") {
     await timePipStage('quota', () => beforeAiCall({ model, hasPhoto: Boolean(imageInput), detailed: wantsDetailedInfo(trimmed) }));
   }
