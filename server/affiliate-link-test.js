@@ -56,3 +56,9 @@ function* walk(directory) {
     else yield fullPath;
   }
 }
+
+for (const id of ["B013646334", "B0GQQP8M83"]) {
+  const answer = normalizeAmazonAffiliateLinks("Previous reply: https://www.amazon.com/dp/" + id + "?tag=old");
+  assert.doesNotMatch(answer, /amazon\.com|B013646334|B0GQQP8M83/i);
+  assert.match(answer, /Source locally/);
+}

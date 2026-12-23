@@ -48,7 +48,7 @@ export const buildSteps = [
     id: "plumb",
     title: "Plumb the feed hose and tower feed tubes",
     summary:
-      "Use a 3/4-inch PVC tee as a top hose guide, run the main hose through tower tops, then pierce tower feed points for more rigid 1/4-inch drip tubing.",
+      "Use a 3/4-inch PVC tee as a top hose guide, run the main hose through tower tops, then pierce tower feed points for rigid 1/4-inch plain tubing without built-in emitters.",
     checklist: [
       "Set a PVC tee on top of each support pipe to guide the hose loop.",
       "Punch a clean hole in the main hose at each tower.",

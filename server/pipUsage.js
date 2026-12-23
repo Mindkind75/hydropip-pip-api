@@ -1,3 +1,4 @@
+import {retiredMini} from "./pipModels.js";
 import crypto from "node:crypto";
 
 const DEFAULTS = Object.freeze({
@@ -12,8 +13,8 @@ const DEFAULTS = Object.freeze({
   detailedCreditCost: 3,
   seedScanCreditCost: 3,
   photoCreditCost: 10,
-  inputCostPerMillion: 0.25,
-  outputCostPerMillion: 2,
+  inputCostPerMillion: 0.10,
+  outputCostPerMillion: 0.50,
   maxPromptChars: 6000,
   maxHistoryMessages: 24,
   maxHistoryChars: 24000,
@@ -22,6 +23,10 @@ const DEFAULTS = Object.freeze({
 });
 
 export function getPipUsageConfig() {
+  // Do not apply the retired model's default cost pair to its replacement.
+  const migratedPricing = retiredMini.test((process.env.PIP_MODEL || "").trim()) &&
+    Number(process.env.PIP_MODEL_INPUT_COST_PER_MILLION ?? 0.25) === 0.25 &&
+    Number(process.env.PIP_MODEL_OUTPUT_COST_PER_MILLION ?? 2) === 2;
   return {
     visitorDailyCredits: envNumber("PIP_VISITOR_DAILY_AI_CREDITS", DEFAULTS.visitorDailyCredits),
     freeMemberDailyCredits: envNumber("PIP_FREE_MEMBER_DAILY_AI_CREDITS", DEFAULTS.freeMemberDailyCredits),
@@ -34,8 +39,8 @@ export function getPipUsageConfig() {
     detailedCreditCost: envNumber("PIP_DETAILED_CREDIT_COST", DEFAULTS.detailedCreditCost),
     seedScanCreditCost: envNumber("PIP_SEED_SCAN_CREDIT_COST", DEFAULTS.seedScanCreditCost),
     photoCreditCost: envNumber("PIP_PHOTO_CREDIT_COST", DEFAULTS.photoCreditCost),
-    inputCostPerMillion: envNumber("PIP_MODEL_INPUT_COST_PER_MILLION", DEFAULTS.inputCostPerMillion),
-    outputCostPerMillion: envNumber("PIP_MODEL_OUTPUT_COST_PER_MILLION", DEFAULTS.outputCostPerMillion),
+    inputCostPerMillion: migratedPricing ? DEFAULTS.inputCostPerMillion : envNumber("PIP_MODEL_INPUT_COST_PER_MILLION", DEFAULTS.inputCostPerMillion),
+    outputCostPerMillion: migratedPricing ? DEFAULTS.outputCostPerMillion : envNumber("PIP_MODEL_OUTPUT_COST_PER_MILLION", DEFAULTS.outputCostPerMillion),
     maxPromptChars: envNumber("PIP_MAX_PROMPT_CHARS", DEFAULTS.maxPromptChars),
     maxHistoryMessages: envNumber("PIP_MAX_HISTORY_MESSAGES", DEFAULTS.maxHistoryMessages),
     maxHistoryChars: envNumber("PIP_MAX_HISTORY_CHARS", DEFAULTS.maxHistoryChars),

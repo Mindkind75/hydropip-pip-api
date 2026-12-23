@@ -4,7 +4,7 @@ const requests=[];let useTool=false;
 const finalText=Array(28).fill('Check the visible roots.').join(' ')+' Measure pH before choosing a corrective dose.';
 const provider=http.createServer(async(req,res)=>{let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);requests.push(body);
  const output=useTool&&!body.input.some(i=>i.type==='function_call_output')?[{type:'function_call',id:'fc_synthetic',call_id:'call_synthetic',name:'get_build_step',arguments:'{"stepId":"calibrate"}'}]:[{type:'message',id:'msg_synthetic',role:'assistant',status:'completed',content:[{type:'output_text',text:finalText,annotations:[]}]}];
- res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:'resp_'+requests.length,object:'response',created_at:Math.floor(Date.now()/1000),status:'completed',model:'gpt-5-mini',output,usage:{input_tokens:100,output_tokens:120,total_tokens:220}}));
+ res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:'resp_'+requests.length,object:'response',created_at:Math.floor(Date.now()/1000),status:'completed',model:'gpt-6-luna',output,usage:{input_tokens:100,output_tokens:120,total_tokens:220}}));
 });
 await new Promise(r=>provider.listen(0,'127.0.0.1',r));
 Object.assign(process.env,{NODE_ENV:'test',DATABASE_URL:'',OPENAI_API_KEY:'synthetic-loopback-only',OPENAI_BASE_URL:'http://127.0.0.1:'+provider.address().port+'/v1',PIP_AI_DISABLED:'false',PIP_MEMORY_FILE:path.join(out,'memory.json'),PIP_APPROVED_TRAINING_FILE:path.join(out,'training.md'),DOTENV_CONFIG_PATH:path.join(out,'absent.env')});

@@ -13,7 +13,7 @@ const provider=http.createServer(async(req,res)=>{
   for await(const _ of req){}calls++;await new Promise(resolve=>setTimeout(resolve,120));
   res.setHeader('Content-Type','application/json');
   if(fail){res.statusCode=400;res.end(JSON.stringify({error:{message:'Synthetic unavailable analysis',type:'invalid_request_error'}}));return}
-  res.end(JSON.stringify({id:'resp_synthetic_'+calls,object:'response',created_at:Math.floor(Date.now()/1000),status:'completed',model:'gpt-5-mini',output:[{type:'message',id:'msg_synthetic',role:'assistant',status:'completed',content:[{type:'output_text',text:'Unplug the pump before cleaning it. Remove visible debris from the intake, rinse the housing, and check the impeller before restarting.',annotations:[]}]}],usage:{input_tokens:120,output_tokens:40,total_tokens:160}}));
+  res.end(JSON.stringify({id:'resp_synthetic_'+calls,object:'response',created_at:Math.floor(Date.now()/1000),status:'completed',model:'gpt-6-luna',output:[{type:'message',id:'msg_synthetic',role:'assistant',status:'completed',content:[{type:'output_text',text:'Unplug the pump before cleaning it. Remove visible debris from the intake, rinse the housing, and check the impeller before restarting.',annotations:[]}]}],usage:{input_tokens:120,output_tokens:40,total_tokens:160}}));
 });
 await new Promise(r=>provider.listen(0,'127.0.0.1',r));
 Object.assign(process.env,{NODE_ENV:'test',DATABASE_URL:'',PIP_BRIDGE_SECRET:'usage-local-only',PIP_MEMORY_FILE:path.join(out,'usage.memory.json'),PIP_APPROVED_TRAINING_FILE:path.join(out,'usage-training.md'),DOTENV_CONFIG_PATH:path.join(out,'no.env'),OPENAI_API_KEY:'synthetic-loopback-only',OPENAI_BASE_URL:'http://127.0.0.1:'+provider.address().port+'/v1',PIP_AI_DISABLED:'false'});

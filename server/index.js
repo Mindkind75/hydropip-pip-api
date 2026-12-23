@@ -2,6 +2,7 @@ import {getTowerPlan,previewTowerPlan,saveTowerPlan,mapExistingCrop,confirmTower
 import { routeConversation, claimChatExchange, finishChatExchange, getChatExchange, messagePage, moveExchange, previewConversationOrganization } from './conversationMemory.js';
 import { getGrowResources, saveGrowBuild, saveNutrientDraft, previewNutrientBatch, saveNutrientBatch, deleteNutrientBatch, growUnderstanding } from './growResources.js';
 import "dotenv/config";
+import { checkDatabaseTls } from "./databaseTls.js";
 import express from "express";
 import { installPipVoice, voiceEnabled } from './pipVoice.js';
 import cors from "cors";
@@ -9,7 +10,8 @@ import path from "node:path";
 import net from "node:net";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { askPip } from "./pipAgent.js";
+import { askPip, testPipGeneration } from "./pipAgent.js";
+import {createMonitor} from "./pipMonitor.js";
 import { logPipTiming } from "./pipPerformance.js";
 import { createGrowPlan, createReminder, getBuildStep, getWizardSchema, recommendParts } from "./pipTools.js";
 import { retrieveHydroPipContext } from "./ragStore.js";
@@ -93,7 +95,6 @@ import {
   estimateModelCost,
   makeDailyLimitPayload,
   makeMonthlyLimitPayload,
-  pipAiDisabled,
   resolvePipUsageTier,
   validateChatPayload
 } from "./pipUsage.js";
@@ -113,6 +114,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const app = express();
+const aiMonitor = createMonitor({generate: testPipGeneration, analyze: analyzeFeedbackSuggestion});
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 const port = Number(process.env.PORT || 8787);
@@ -260,7 +262,7 @@ app.use(express.static(rootDir, {
       res.set("Cache-Control", "public, max-age=31536000, immutable");
       return;
     }
-    if ([".html", ".css", ".js"].includes(extension)) {
+    if (relative === "data/build-items.json" || [".html", ".css", ".js"].includes(extension)) {
       res.set("Cache-Control", "no-cache, max-age=0, must-revalidate");
       return;
     }
@@ -315,13 +317,23 @@ app.use("/api/pip/chat", (req, res, next) => {
   next();
 });
 
+// Keep saved records and built-in guidance available during a provider outage.
+app.get("/api/pip/ai-health", (_req, res) => {
+  const report = aiMonitor.snapshot();
+  const ok = report.status === "healthy" && report.calendar.status === "healthy";
+  res.status(ok ? 200 : 503).json({ ok, ...report });
+});
+
 app.get("/api/pip/health", async (_req, res, next) => {
   try {
     const memory = await getMemoryHealth();
+    const generation = aiMonitor.snapshot();
+    const ai = generation.chat.status === "healthy";
     res.json({
       ok: true,
-      ai: Boolean(process.env.OPENAI_API_KEY) && !pipAiDisabled(),
-      mode: process.env.OPENAI_API_KEY && !pipAiDisabled() ? "openai" : "rules_fallback",
+      ai,
+      mode: ai ? "openai" : "rules_fallback",
+      generation,
       sessions: {
         configured: signedSessionsConfigured(),
         required: signedSessionsRequired()
@@ -589,7 +601,9 @@ app.get("/api/pip/reports/monthly-growth", requireGrowthReporter, async (req, re
 
 app.get("/api/pip/admin/command-center", requirePipAdmin, async (req, res, next) => {
   try {
-    res.json(await getAdminCommandCenter({ days: req.query.days }));
+    const report = await getAdminCommandCenter({ days: req.query.days });
+    report.operations.generation = aiMonitor.snapshot();
+    res.json(report);
   } catch (error) {
     next(error);
   }
@@ -721,6 +735,8 @@ app.post("/api/pip/feedback", async (req, res, next) => {
     await upsertUser(req.pipUser);
     const submission = req.body?.feedback || {};
     const analysis = submission.message ? await analyzeFeedbackSuggestion(submission) : null;
+    if (analysis && submission.message.trim().length >= 12 && analysis.analyzedBy !== "ai" &&
+        aiMonitor.snapshot().feedback.status !== "disabled") aiMonitor.recordFailure("feedback");
     const feedback = await createBetaFeedback({ userId: req.pipUser.id, feedback: submission, analysis });
     res.status(201).json({ feedback });
   } catch (error) {
@@ -1349,6 +1365,9 @@ app.post("/api/pip/chat", async (req, res, next) => {
 
     answerTiming = result.performance;
     answerMode = result.mode;
+    if (["ai_error_fallback", "ai_tool_error_fallback", "rules_fallback", "context_fallback"].includes(result.mode)) {
+      aiMonitor.recordFailure("chat", result.mode);
+    }
 
     if (aiReservation?.allowed) {
       if (result.aiUsage) {
@@ -1448,7 +1467,18 @@ function contentSecurityPolicy() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.env.DATABASE_URL) {
+    try {
+      const { Pool } = await import("pg");
+      await checkDatabaseTls(Pool);
+    } catch (error) {
+      // Never print the connection string, a certificate or credentials.
+      console.error("Database TLS startup check failed.", error.code || "Invalid database configuration");
+      process.exit(1);
+    }
+  }
   app.listen(port, () => {
+    if (process.env.NODE_ENV === "production") aiMonitor.start();
     console.log(`HydroPip Pip API running on port ${port}`);
   });
 }

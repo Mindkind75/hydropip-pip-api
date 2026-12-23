@@ -5,10 +5,8 @@ import { pestProductLinks } from "./pipProductLinks.js";
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const affiliateLinks = {
   gardenHoseWashers: "https://www.amazon.com/dp/B0F1TRNY2K?tag=hydrpip200202-20",
-  hoseEndValve: "https://www.amazon.com/dp/B013646334?tag=hydrpip200202-20",
   hoseAdapters: "https://www.amazon.com/dp/B09B16KTNM?tag=hydrpip200202-20",
   mainHose: "https://www.amazon.com/s?k=garden+hose+1%2F2+inch+50+ft&tag=hydrpip200202-20",
-  dripIrrigation: "https://www.amazon.com/dp/B0GQQP8M83?tag=hydrpip200202-20",
   diffuserTubing: "https://www.amazon.com/s?k=1%2F2+inch+vinyl+tubing+flexible+hose&tag=hydrpip200202-20",
   tubingPunch: "https://www.amazon.com/s?k=drip+irrigation+tubing+punch+tool&tag=hydrpip200202-20",
   pumps: "https://www.amazon.com/dp/B07L54HB83?tag=hydrpip200202-20",
@@ -548,7 +546,7 @@ export function fallbackAnswer(question = "", retrieval = { matches: [] }, profi
     return `${contextLead}Tomatoes can grow hydroponically, but they are heavier and hungrier than greens.\n- Start HydroPip with greens/herbs first.\n- For tomatoes, plan stronger support, more pruning, and closer EC/pH checks.\n- Use Pip Pro later for crop-specific schedules and reminders.`;
   }
   if (/\b(flush|flushing)\b/.test(q) && /\b(main line|feed line|hose|line)\b/.test(q)) {
-    return `${contextLead}Yes, flush the main feed line occasionally.\n- Open the end-of-hose valve/nozzle.\n- Run the feed pump briefly into a safe drain bucket/area.\n- Close it and confirm each tower still drips evenly.\n\nFlush valve: ${affiliateLinks.hoseEndValve}`;
+    return `${contextLead}Yes, flush the main feed line occasionally.\n- Open the end-of-hose shutoff valve.\n- Run the feed pump briefly into a safe drain bucket/area.\n- Close it and confirm each tower still drips evenly.\n\nFlush valve: ${valveSpec}`;
   }
   return `${contextLead}${fallbackConversationStarter()}`;
 }
@@ -598,12 +596,15 @@ function hasShoppingIntent(q) {
     /\b(where do i get|where can i get|where should i get|where to get)\b/.test(q);
 }
 
+const tubingSpec = buildCatalog.items.find(item => item.id === "micro-feed-tubing").description;
+const valveSpec = buildCatalog.items.find(item => item.id === "flush-valve").description;
+
 function tubingSupplyAnswer(contextLead = "") {
-  return `${contextLead}Use the more rigid 1/4-inch drip tubing for the small tower feed lines that branch off the main hose. It holds its shape better than soft microtubing.\n- Rigid 1/4-inch tower feed tubing: ${affiliateLinks.dripIrrigation}\n- Diffuser tubing pieces: ${affiliateLinks.diffuserTubing}\n- Tubing punch/awl for clean holes: ${affiliateLinks.tubingPunch}\n\nAs an Amazon Associate I earn from qualifying purchases.`;
+  return `${contextLead}Use plain tubing for the small tower feed lines that branch off the main hose. The other links below are for accessories.\n- Rigid 1/4-inch tower feed tubing: ${tubingSpec}\n- Diffuser tubing pieces: ${affiliateLinks.diffuserTubing}\n- Tubing punch/awl for clean holes: ${affiliateLinks.tubingPunch}\n\nAs an Amazon Associate I earn from qualifying purchases.`;
 }
 
 function hoseEndSupplyAnswer(contextLead = "") {
-  return `${contextLead}Use two pieces at the end of the main feed hose.\n- Shutoff/flush valve: ${affiliateLinks.hoseEndValve}\n- Hose adapters for future extensions: ${affiliateLinks.hoseAdapters}\n\nAs an Amazon Associate I earn from qualifying purchases.`;
+  return `${contextLead}Fit the shutoff at the end of the main feed hose. Adapters are optional for future extensions.\n- Shutoff/flush valve: ${valveSpec}\n- Hose adapters for future extensions: ${affiliateLinks.hoseAdapters}\n\nAs an Amazon Associate I earn from qualifying purchases.`;
 }
 
 function wantsGardenHoseWasher(q) {
@@ -612,7 +613,7 @@ function wantsGardenHoseWasher(q) {
 }
 
 function hoseEndSizeAnswer(contextLead = "") {
-  return `${contextLead}Use standard 3/4-inch garden-hose-thread (GHT) hardware at the hose end; that thread size is separate from the hose's inside diameter.\n- Shutoff/flush valve: ${affiliateLinks.hoseEndValve}\n- Extension adapters: ${affiliateLinks.hoseAdapters}\n- Confirm your hose has standard garden-hose ends before ordering.\n\nAs an Amazon Associate I earn from qualifying purchases.`;
+  return `${contextLead}Use standard 3/4-inch garden-hose-thread (GHT) hardware at the hose end; that thread size is separate from the hose's inside diameter.\n- Shutoff/flush valve: ${valveSpec}\n- Extension adapters: ${affiliateLinks.hoseAdapters}\n- Confirm your hose has standard garden-hose ends before ordering.\n\nAs an Amazon Associate I earn from qualifying purchases.`;
 }
 
 function gardenHoseWasherAnswer(contextLead = "") {

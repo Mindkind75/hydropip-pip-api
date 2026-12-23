@@ -2,6 +2,16 @@
 
 This runbook covers the live Wix, Render, PostgreSQL, OpenAI, GitHub, and email stack. Keep a printed copy in the business binder and a digital copy outside the production accounts.
 
+## Pip generation and retirement checks
+
+Check [Pip AI health](https://hydropip-pip-api.onrender.com/api/pip/ai-health) or run `node server/check-ai-health.js`. Reads are free. A healthy result requires a recent generated response with token usage and the correct tower and percentage. The regular health route stays available for saved data when AI fails. Its AI flag reflects generation.
+
+- Every production instance checks chat on startup and approximately every 15 minutes, feedback at startup and every six hours, and [OpenAI retirement notices](https://developers.openai.com/api/docs/deprecations) daily. Chat uses a fictional question with tools disabled. Neither check uses a member account or consumes customer credits. Provider fees apply.
+- A provider failure, guide fallback or stale result needs investigation. Check the affected function, last success, model, Render logs and provider account. A calendar error alone does not establish a chat outage. Recheck after the next successful probe. Avoid restarting just to clear an alert. In-memory timestamps reset at process start.
+- The Control Center shows the latest check and 90, 60 and 30 day warnings. At 90 days select a supported model, at 60 test answers, costs, photos, actions and feedback in staging, and by 30 complete deployment and verify fresh evidence. For shorter notice start the overdue steps immediately.
+- GitHub live route QA checks the public AI report on pushes and the existing four-hour schedule. The owner’s separate Codex alert requires the local device. Check GitHub Actions if the device has been offline.
+- For another model change update both chat and feedback settings and pricing. Run `npm run qa:all`, verify the API reports fresh output tokens, and submit a new numerical question in the Wix chat. Never roll back to a retired model. A synthetic smoke check alone does not validate a real member transaction.
+
 ## Daily checks during beta
 
 1. Open the HydroPip Control Center and confirm service health is **Good**.
@@ -82,6 +92,16 @@ After rotation, test member session exchange, Pip chat, Pip Pro entitlement, adm
 7. Push only the intended files to `main`.
 8. Confirm the Render deployment is healthy.
 9. Verify Home, Track My Build, Pip, signup, and Pip Pro on desktop and phone.
+
+## Postgres TLS readiness
+
+The web process verifies two fresh TLS sessions and runs SELECT 1 before listening. The application pool uses the same certificate and hostname verification. Confirm that /api/pip/health returns persistent and verifiedTls as true. The file-backed test mode has no TLS flag.
+
+For the HydroPip Ohio service, confirm that Render allows the service to connect to the database’s external endpoint. If the region changes, set the full provider URL or update PIP_DATABASE_RENDER_REGION. For a private CA, set PIP_DATABASE_CA_PEM from a trusted provider source. Keep the network rules unchanged during a deploy.
+
+If the check fails, leave the previous healthy instance serving traffic. Check the endpoint, region, access rules and provider trust chain. Restore the previous working endpoint or deployment if needed. Never turn off certificate checks to clear a failed deployment.
+
+Run npm run qa:deletion-ui with Playwright to test browser cleanup with fictional accounts only.
 
 ## Quarterly access review
 

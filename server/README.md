@@ -18,13 +18,13 @@ Production web service for Pip, the HydroPip AI Buddy.
 - `PIP_PRO_DAILY_AI_CREDITS`: verified Pip Pro daily AI allowance (default `150`).
 - `PIP_TEXT_CREDIT_COST`, `PIP_DETAILED_CREDIT_COST`, `PIP_PHOTO_CREDIT_COST`: per-answer credit costs (defaults `1`, `3`, and `10`).
 - `PIP_AI_DISABLED`: set to `true` to skip OpenAI and keep deterministic/rules guidance available.
-- `PIP_MODEL_INPUT_COST_PER_MILLION`, `PIP_MODEL_OUTPUT_COST_PER_MILLION`: model cost estimates (defaults `0.25` and `2.00`).
+- `PIP_MODEL_INPUT_COST_PER_MILLION`, `PIP_MODEL_OUTPUT_COST_PER_MILLION`: model cost estimates (defaults `0.10` and `0.50`).
 - `PIP_USAGE_HASH_SECRET`: optional salt for anonymous IP hashes; falls back to `PIP_BRIDGE_SECRET`.
 - `PIP_ADMIN_KEY`: recovery-only key for enrolling an administrator passkey or recovering access. It is separate from `PIP_BRIDGE_SECRET` and is accepted only through an admin request header.
 - `PIP_ADMIN_PASSKEY_RP_ID`, `PIP_ADMIN_PASSKEY_ORIGIN`: WebAuthn relying-party hostname and exact HTTPS origin for the Control Center.
 - `PIP_ADMIN_SESSION_TTL_SECONDS`: lifetime of the secure, signed, `HttpOnly` admin session issued after passkey verification (default eight hours).
 - `PIP_ALLOWED_ORIGINS`: comma-separated allowed website origins.
-- `PIP_MODEL`: defaults to `gpt-5-mini` for a strong cost/performance launch balance.
+- `PIP_MODEL`: defaults to `gpt-6-luna` for a strong cost/performance launch balance.
 - `PORT`: set automatically by Render.
 
 ## Endpoints

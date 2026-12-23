@@ -27,6 +27,7 @@
       var row=document.createElement('tr');
       var name=document.createElement('th');name.scope='row';
       if(item.url){var link=document.createElement('a');link.textContent=item.name;link.href=item.url;link.target='_top';link.rel='noopener sponsored';name.appendChild(link)}else name.textContent=item.name+' (source locally)';
+      if(!item.url && /^Source locally\./.test(item.description)){var spec=document.createElement('small');spec.style.display='block';spec.textContent=item.description.replace(/^Source locally\. /,'');name.appendChild(spec)}
       var qty=document.createElement('td');qty.textContent=item.quantity+' '+item.unit+(item.quantity>1?'s':'');
       var cost=document.createElement('td');cost.textContent=money(item.quantity*item.typicalPrice);
       row.append(name,qty,cost);rows.appendChild(row);
@@ -34,5 +35,5 @@
     status.textContent='Assumes buying every listed part, including a used, verified food-grade IBC and galvanized supports; no optional upgrades. Catalog prices last reviewed '+catalog.lastPriceReviewDate+'. Shipping and tax are additional. Parts you already own and local deals can reduce what you spend.';
   }
   if(!priceLabels.length&&!select)return;
-  fetch('/data/build-items.json').then(function(response){if(!response.ok)throw new Error('catalog');return response.json()}).then(function(data){catalog=data;render();if(select)select.addEventListener('change',render)}).catch(function(){if(status)status.textContent='The price list could not load. Refresh to retry, or email info@hydropip.com for help.';priceLabels.forEach(function(label){label.textContent='Parts estimate temporarily unavailable'})});
+  fetch('/data/build-items.json?v=20261222').then(function(response){if(!response.ok)throw new Error('catalog');return response.json()}).then(function(data){catalog=data;render();if(select)select.addEventListener('change',render)}).catch(function(){if(status)status.textContent='The price list could not load. Refresh to retry, or email info@hydropip.com for help.';priceLabels.forEach(function(label){label.textContent='Parts estimate temporarily unavailable'})});
 })();

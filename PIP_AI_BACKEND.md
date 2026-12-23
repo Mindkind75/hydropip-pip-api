@@ -74,9 +74,11 @@ This project includes `render.yaml`, so Render can read the service settings fro
 4. Add environment variables:
    - `OPENAI_API_KEY`: your OpenAI API key.
    - `PIP_ALLOWED_ORIGINS`: `https://www.hydropip.com,https://hydropip.com`
-   - `PIP_MODEL`: `gpt-5-mini`
+   - `PIP_MODEL`: `gpt-6-luna`
    - `DATABASE_URL`: your Postgres connection string for persistent member/project memory.
-   - `PIP_DATABASE_SSL`: keep `true` for most managed Postgres providers. Use `false` only if the provider requires a non-SSL internal connection.
+   - `PIP_DATABASE_SSL`: TLS verifies the database name and chain. Only local test and development instances on loopback accept `false`.
+   - PIP_DATABASE_CA_PEM optionally supplies a provider trust bundle. Otherwise Node uses its trusted roots.
+   - PIP_DATABASE_RENDER_REGION defaults to ohio for this Render deployment. Short Render database names use the same instance’s full external DNS name to verify its certificate. Prefer the provider’s complete external DATABASE_URL for other regions.
 5. Deploy, then open:
 
 ```text

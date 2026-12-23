@@ -1,3 +1,4 @@
+import { databaseOptions } from "./databaseTls.js";
 import {monthWindow, summarizeGrowth} from './growthReport.js';
 import {remapTowerLayout} from './towerLayout.js';
 import { scheduleContext } from './savedSchedule.js';
@@ -126,7 +127,7 @@ export async function getMemoryHealth() {
   const pool = await getPool();
   await ensureSchema(pool);
   await pool.query("select 1");
-  return { mode: "postgres", persistent: true };
+  return { mode: "postgres", persistent: true, verifiedTls: pool.options.ssl?.rejectUnauthorized === true };
 }
 
 export async function listAdminPasskeys() {
@@ -2699,16 +2700,9 @@ async function readyPool() {
 async function getPool() {
   if (!process.env.DATABASE_URL) throw Object.assign(new Error("DATABASE_URL is required"), { statusCode: 500 });
   poolPromise ||= import("pg").then(({ Pool }) => {
-    const ssl =
-      process.env.PIP_DATABASE_SSL === "false"
-        ? false
-        : {
-            rejectUnauthorized: false
-          };
-    return new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl
-    });
+    const pool = new Pool(databaseOptions());
+    pool.on("error", () => console.error("An idle Postgres connection closed. The pool will reconnect."));
+    return pool;
   });
   return poolPromise;
 }

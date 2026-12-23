@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { inspectHealth } from "./check-ai-health.js";
 
 const siteBase = String(process.env.HYDROPIP_LIVE_SITE_URL || "https://www.hydropip.com").replace(/\/$/, "");
 const apiBase = String(process.env.HYDROPIP_QA_API_URL || "https://hydropip-pip-api.onrender.com").replace(/\/$/, "");
@@ -14,7 +15,8 @@ const routes = [
   { name: "Track My Build", url: `${siteBase}/track-my-build` },
   { name: "Render Join", url: `${apiBase}/join`, marker: /Build with Pip beside you\./i },
   { name: "Render Beta application", url: `${apiBase}/beta-test`, marker: /Grow with Pip before everyone else\./i },
-  { name: "Render health", url: `${apiBase}/api/pip/health`, marker: /"ok"\s*:\s*true/i }
+  { name: "Render health", url: `${apiBase}/api/pip/health`, marker: /"ok"\s*:\s*true/i },
+  { name: "Pip AI generation", url: apiBase + "/api/pip/ai-health", ai: true }
 ];
 
 let lastFailures = [];
@@ -44,6 +46,11 @@ async function checkRoutes() {
       if (!response.ok) issue.push(`HTTP ${response.status}`);
       if (route.marker && !route.marker.test(body)) issue.push("expected page content missing");
       if (/ERROR:\s*PAGE NOT FOUND|404 Error:\s*Page Not Found/i.test(body)) issue.push("Wix 404 page returned");
+      if (route.ai && response.headers.get("content-type")?.includes("application/json")) {
+        const report = inspectHealth(JSON.parse(body));
+        issue.push(...report.problems);
+        for (const entry of report.deadlines) console.warn("Pip retirement notice", JSON.stringify(entry));
+      } else if (route.ai) issue.push("missing AI health JSON");
       if (issue.length) failures.push({ name: route.name, requestedUrl: route.url, finalUrl: response.url, issue });
       console.log(`[${issue.length ? "FAIL" : "PASS"}] ${route.name} -> ${response.status} ${response.url}`);
     } catch (error) {

@@ -1,3 +1,4 @@
+import {feedbackModel} from "./pipModels.js";
 import crypto from "node:crypto";
 
 const CATEGORIES = ["bug", "usability", "pip_quality", "content", "mobile", "feature", "commerce", "accessibility", "privacy", "other"];
@@ -13,7 +14,7 @@ export async function analyzeFeedbackSuggestion(feedback = {}) {
     const client = await getOpenAiClient();
     if (!client) return baseline;
     const response = await client.responses.create({
-      model: process.env.PIP_FEEDBACK_MODEL || "gpt-5-mini",
+      model: feedbackModel(),
       store: false,
       instructions: [
         "You are HydroPip's private product-feedback analyst.",
@@ -58,9 +59,10 @@ export async function analyzeFeedbackSuggestion(feedback = {}) {
       timeout: positiveInteger(process.env.PIP_FEEDBACK_AI_TIMEOUT_MS, 15000)
     });
     const parsed = JSON.parse(response.output_text || "{}");
-    return finalizeAnalysis({ ...baseline, ...parsed, analyzedBy: "ai", model: response.model || process.env.PIP_FEEDBACK_MODEL || "gpt-5-mini" }, feedback);
+    if (!parsed?.summary?.trim() || !parsed?.recommendation?.trim() || !CATEGORIES.includes(parsed.category)) return baseline;
+    return finalizeAnalysis({ ...baseline, ...parsed, analyzedBy: "ai", model: response.model || feedbackModel() }, feedback);
   } catch (error) {
-    console.warn(`Feedback AI triage fell back to rules: ${error.message}`);
+    console.warn("Feedback AI triage fell back to rules", error.status || "provider_error");
     return baseline;
   }
 }

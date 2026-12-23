@@ -45,7 +45,7 @@
       "repeatEveryDays": 14,
       "title": "Flush feed hose end",
       "category": "maintenance",
-      "note": "Open the end-of-hose valve/nozzle and flush debris from the main feed line."
+      "note": "Open the end-of-hose shutoff valve and flush debris from the main feed line."
     }
   ],
   "cropTasks": {

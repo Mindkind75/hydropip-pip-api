@@ -14,7 +14,7 @@ const provider=http.createServer(async(req,res)=>{
  let output=textOutput('The visible roots need a closer check. Compare root color and smell, and inspect water flow before changing the nutrient mix.');
  if(scenario==='tools'&&!followup)output=[{type:'function_call',id:'fc_synthetic',call_id:'call_synthetic',name:'get_build_step',arguments:'{"stepId":"calibrate"}'}];
  if(scenario==='repair')output=textOutput(repair?'Compare how the dill leans with the position of the lamp. Turn the pot and watch for new growth before changing the feed.':'Tell me the step or part you are stuck on.');
- res.end(JSON.stringify({id:'resp_'+requests.length,object:'response',created_at:Math.floor(Date.now()/1000),status:'completed',model:'gpt-5-mini',output,usage:{input_tokens:100,output_tokens:40,input_tokens_details:{cached_tokens:60},output_tokens_details:{reasoning_tokens:12}}}));
+ res.end(JSON.stringify({id:'resp_'+requests.length,object:'response',created_at:Math.floor(Date.now()/1000),status:'completed',model:'gpt-6-luna',output,usage:{input_tokens:100,output_tokens:40,input_tokens_details:{cached_tokens:60},output_tokens_details:{reasoning_tokens:12}}}));
 });
 await new Promise(resolve=>provider.listen(0,'127.0.0.1',resolve));
 Object.assign(process.env,{NODE_ENV:'test',DATABASE_URL:'',OPENAI_API_KEY:'synthetic-loopback-only',OPENAI_BASE_URL:'http://127.0.0.1:'+provider.address().port+'/v1',PIP_AI_DISABLED:'false',PIP_MEMORY_FILE:path.join(out,'memory.json'),PIP_APPROVED_TRAINING_FILE:path.join(out,'training.md'),DOTENV_CONFIG_PATH:path.join(out,'absent.env')});
@@ -32,7 +32,7 @@ try{
  await check('Real SDK records provider wait and token counters separately from quota and memory',async()=>{
   const r=await askPip({...payload,beforeAiCall:()=>pause(30)});assert.equal(requests.length,1);assert.ok(r.performance.modelMs>=55);assert.ok(r.performance.quotaMs>=25);assert.equal(r.performance.followupMs,0);assert.equal(r.performance.repairMs,0);assert.equal(r.performance.providerCalls.length,1);assert.equal(r.performance.providerCalls[0].cachedInputTokens,60);assert.equal(r.performance.providerCalls[0].reasoningTokens,12);assert.equal(r.aiUsage.inputTokens,100);assert.equal(r.aiUsage.outputTokens,40);
   const sent=requests[0];assert.match(sent.instructions,/Translate internal field names/);assert.match(sent.instructions,/Do not ask for a time zone already provided/);assert.match(sent.instructions,/not proof of the grower/);assert.match(sent.instructions,/grower prefers guidance/);assert.match(sent.instructions,/Schedule time zone: America\/New_York/);assert.match(sent.instructions,/PHOTO EVIDENCE/);
-  assert.equal(sent.model,'gpt-5-mini');assert.equal(sent.store,false);fs.writeFileSync(path.join(out,'normal-timing.json'),JSON.stringify(r.performance,null,2));
+  assert.equal(sent.model,'gpt-6-luna');assert.equal(sent.store,false);fs.writeFileSync(path.join(out,'normal-timing.json'),JSON.stringify(r.performance,null,2));
  });
  await check('Tool follow-up retains readable saved-fact guidance and is measured as its own provider call',async()=>{
   scenario='tools';const r=await askPip(payload);assert.equal(requests.length,2);assert.ok(r.performance.followupMs>=75);assert.equal(r.performance.providerCalls.length,2);assert.deepEqual(r.performance.providerCalls.map(call=>call.phase),['model','followup']);assert.match(requests[1].instructions,/Translate internal field names/);assert.match(requests[1].instructions,/Do not ask for a time zone already provided/);assert.equal(r.aiUsage.inputTokens,200);

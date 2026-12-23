@@ -14,7 +14,7 @@ HydroPip is a real working timed-feed tower system. It is not a stock recirculat
 - The current parts list assumes two orders of stackable planter sections per tower.
 - A 3/4-inch PVC tee sits at the top of each support pipe as a hose guide.
 - The feed hose passes through the tower top eye holes.
-- More rigid 1/4-inch drip feed tubes are inserted into punched holes in the main hose at each tower. Avoid overly soft microtubing that kinks or moves out of position easily.
+- Rigid 1/4-inch plain feed tubes without built-in emitters are inserted into punched holes in the main hose at each tower. Avoid overly soft microtubing that kinks or moves out of position easily.
 - A short diffuser tube spreads water into the tower instead of shooting one hard stream.
 
 ## Reservoir And Pumps
@@ -37,7 +37,7 @@ The full 275-gallon IBC is one complete nutrient batch. Fill it, choose the reci
 
 ## Feed Line Expansion
 
-HydroPip is designed so a grower can start with one tower and expand later. At the end of the main hose, use a shutoff or twist nozzle as a flush point. Add a male/female connector if the grower wants to extend the line for more towers.
+HydroPip is designed so a grower can start with one tower and expand later. At the end of the main hose, use a 3/4-inch garden hose thread (GHT) shutoff valve that matches the hose end as a flush point. Source the valve locally. Add a male/female connector if the grower wants to extend the line for more towers.
 
 The feed line should be flushed occasionally so debris does not collect at the end of the hose. A flush point also makes it easier to test flow and diagnose clogs.
 

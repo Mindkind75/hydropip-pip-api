@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Pip data deletion | HydroPip</title>
+  <style>
+    body{margin:0;padding:8vh 6vw;background:#f4faf5;color:#143c31;font:1.05rem/1.6 system-ui,sans-serif}
+    main{max-width:32rem;margin:auto;background:white;padding:clamp(1rem,4vw,2.5rem);border-radius:1.25rem;border:1px solid #c6dfd2}
+    h1{font-size:1.8rem;line-height:1.15}a{display:inline-block;padding:.7rem 1.1rem;background:#145942;color:white;border-radius:.7rem}
+  </style>
+</head>
+<body>
+  <main>
+    <strong>HydroPip</strong>
+    <h1>Your saved Pip data has been deleted.</h1>
+    <p>Your Wix account and subscription are unchanged.</p>
+    <p id="warning" hidden>Browser storage was unavailable. Clear site data on this device to remove any remaining drafts.</p>
+    <a href="https://www.hydropip.com/pip" target="_top">Return to Pip</a>
+  </main>
+  <script>document.getElementById('warning').hidden = !new URLSearchParams(location.search).has('storage');</script>
+</body>
+</html>

@@ -371,7 +371,7 @@ process.env.PIP_PRO_DAILY_AI_CREDITS = "4";
 async function consumeUsage({ userId, ipHash, tier, credits = 1, eventType = "text_answer" }) {
   const reservation = await reserveAiUsage({ userId, ipHash, tier, creditsRequired: credits, eventType });
   if (reservation.allowed) {
-    await completeAiUsage({ reservationId: reservation.reservationId, model: "gpt-5-mini", inputTokens: 100, outputTokens: 50, estimatedCostUsd: estimateModelCost({ inputTokens: 100, outputTokens: 50 }) });
+    await completeAiUsage({ reservationId: reservation.reservationId, model: "gpt-6-luna", inputTokens: 100, outputTokens: 50, estimatedCostUsd: estimateModelCost({ inputTokens: 100, outputTokens: 50 }) });
   }
   return reservation;
 }
@@ -414,7 +414,7 @@ assert.equal(estimateAiCreditCost({ message: "Please inspect this photo", histor
 assert.equal(isSeedInventoryPhotoUsage({ message: "Catalog these seed packs" }), true);
 assert.equal(estimateAiCreditCost({ message: "Give me a detailed walkthrough" }), 3);
 assert.equal(estimateAiCreditCost({ message: "Quick question" }), 1);
-assert.equal(estimateModelCost({ inputTokens: 100, outputTokens: 50 }), 0.000125);
+assert.equal(estimateModelCost({ inputTokens: 100, outputTokens: 50 }), 0.000035);
 assert.deepEqual(combineOpenAiUsage({ usage: { input_tokens: 100, output_tokens: 50 } }), { inputTokens: 100, outputTokens: 50 });
 assert.deepEqual(combineOpenAiUsage({}), { inputTokens: null, outputTokens: null });
 assert.equal(makeDailyLimitPayload({ dailyLimit: 5, usedToday: 5, creditsRequired: 1 }).error, "pip_daily_limit_reached");
@@ -1106,7 +1106,8 @@ const contextualPartAnswer = await askPip({
   subscription: { active: false }
 });
 assert.equal(contextualPartAnswer.answer.includes("3/4-inch"), true);
-assert.equal(contextualPartAnswer.answer.includes("B013646334"), true);
+assert.match(contextualPartAnswer.answer, /GHT.*matches your hose end/);
+assert.doesNotMatch(contextualPartAnswer.answer, /B013646334|B0GQQP8M83/i);
 
 const deletedData = await deleteUserData({ userId: "test-user" });
 assert.equal(deletedData.deleted, true);

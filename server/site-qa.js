@@ -348,7 +348,7 @@ assert.match(homeHtml, /does not sell the parts or add a markup/i, "Home should 
 assert.match(homeHtml, /These links help support the free guidance/i, "Home should explain how affiliate links support the free guidance");
 assert.match(homeHtml, /As an Amazon Associate I earn from qualifying purchases\./, "Home should show Amazon's required affiliate disclosure beside the product links");
 assert.match(homeHtml, /Core HydroPip Amazon affiliate links/i, "Home should expose an accessible set of core affiliate links");
-for (const asin of ["B007TFTXAC", "B07L54HB83", "B0GQQP8M83", "B091FXH2FR"]) {
+for (const asin of ["B007TFTXAC", "B07L54HB83", "B091FXH2FR"]) {
   assert.match(homeHtml, new RegExp(`amazon\\.com/dp/${asin}\\?tag=hydrpip200202-20`), `Home is missing the tagged core Amazon link for ${asin}`);
 }
 assert.match(homeHtml, /field-guide/, "Home should link to the HydroPip Field Guide");
@@ -405,8 +405,14 @@ for (const linkedFile of ["home.html", "pip.html", "track-start.html", "parts-ch
   assert.match(linkedHtml, /field-guide/, `${linkedFile} should make the Field Guide available`);
 }
 
+for (const [id, spec] of [["flush-valve", /3\/4-inch garden hose thread/], ["micro-feed-tubing", /without built-in emitters/]]) {
+  const item = buildConfig.items.find(item => item.id === id);
+  assert.ok(item?.active && item.required && !item.url);
+  assert.match(item.description, spec);
+}
 for (const productFile of ["home.html", "pip.html", "server/pipAgent.js", "server/pipTools.js", "data/build-items.json"]) {
   const productSource = fs.readFileSync(new URL(`../${productFile}`, import.meta.url), "utf8");
+  assert.doesNotMatch(productSource, /https?:\/\/[^\s"']*(?:B013646334|B0GQQP8M83)/i);
   assert.doesNotMatch(productSource, /B007TFTW3U/, `${productFile} still references the unavailable planter ASIN`);
   assert.match(productSource, /B007TFTXAC/, `${productFile} is missing the approved 1\/2-inch-center planter ASIN`);
 }
