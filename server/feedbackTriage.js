@@ -59,9 +59,10 @@ export async function analyzeFeedbackSuggestion(feedback = {}) {
       timeout: positiveInteger(process.env.PIP_FEEDBACK_AI_TIMEOUT_MS, 15000)
     });
     const parsed = JSON.parse(response.output_text || "{}");
+    if (!parsed?.summary?.trim() || !parsed?.recommendation?.trim() || !CATEGORIES.includes(parsed.category)) return baseline;
     return finalizeAnalysis({ ...baseline, ...parsed, analyzedBy: "ai", model: response.model || feedbackModel() }, feedback);
   } catch (error) {
-    console.warn(`Feedback AI triage fell back to rules: ${error.message}`);
+    console.warn("Feedback AI triage fell back to rules", error.status || "provider_error");
     return baseline;
   }
 }

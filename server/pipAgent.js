@@ -261,6 +261,12 @@ const tools = [
   }
 ];
 
+// A synthetic check has no user, project, quota or writable tools.
+const monitorCall = Symbol("monitor");
+export function testPipGeneration(message) {
+  return askPip({ message, [monitorCall]: true });
+}
+
 export async function askPip(args) {
   const timing = createPipTiming();
   return timing.run(async () => {
@@ -277,7 +283,7 @@ export async function askPip(args) {
   });
 }
 
-async function answerPip({ message, image, profile, subscription, history = [], user, projectId, conversationId, exchangeId, beforeAiCall, onSavedProfile }) {
+async function answerPip({ message, image, profile, subscription, history = [], user, projectId, conversationId, exchangeId, beforeAiCall, onSavedProfile, [monitorCall]: monitoring }) {
   const usageConfig = getPipUsageConfig();
   const imageInput = normalizeImageInput(image, {
     maxBytes: subscription?.active ? usageConfig.proImageBytes : usageConfig.freeMemberImageBytes
@@ -539,7 +545,8 @@ async function answerPip({ message, image, profile, subscription, history = [], 
     };
   }
 
-  const client = await timePipStage('client', () => getOpenAiClient());
+  const provider = await timePipStage('client', () => getOpenAiClient());
+  const client = monitoring && provider ? provider.withOptions({ timeout: 18000, maxRetries: 0 }) : provider;
   if (!client) {
     return fallbackResult({ trimmed, recentHistory, retrieval, subscription, projectContext, userId, projectId, projectMemory, answerContext });
   }
@@ -561,7 +568,7 @@ async function answerPip({ message, image, profile, subscription, history = [], 
     ...readableHistory(recentHistory, answerContext),
     { role: "user", content: currentUserContent }
   ];
-  const enabledTools = toolsForQuestion(questionIntent, trimmed, { subscriptionActive: Boolean(subscription?.active) });
+  const enabledTools = monitoring ? [] : toolsForQuestion(questionIntent, trimmed, { subscriptionActive: Boolean(subscription?.active) });
   try {
     const request = {
       model,
@@ -636,7 +643,7 @@ async function answerPip({ message, image, profile, subscription, history = [], 
     }
     response = await timePipProvider('model', () => client.responses.create(request));
   } catch (error) {
-    console.warn(`OpenAI response failed, using HydroPip fallback: ${error.message}`);
+    console.warn("OpenAI response failed, using HydroPip fallback", error.status || "provider_error");
     return fallbackResult({ trimmed, recentHistory, retrieval, subscription, projectContext, userId, projectId, projectMemory, answerContext, mode: "ai_error_fallback" });
   }
 
@@ -644,7 +651,7 @@ async function answerPip({ message, image, profile, subscription, history = [], 
   const actions = [];
   await timePipStage('tools', async () => {
   for (const item of response.output || []) {
-    if (item.type !== "function_call") continue;
+    if (monitoring || item.type !== "function_call") continue;
     const handler = toolMap[item.name];
     if (!handler) continue;
     const args = item.arguments ? JSON.parse(item.arguments) : {};
@@ -730,6 +737,9 @@ async function answerPip({ message, image, profile, subscription, history = [], 
       questionIntent,
       imageInput
     });
+    if (resolved.localFallback) {
+      return fallbackResult({ trimmed, recentHistory, retrieval, subscription, projectContext, userId, projectId, projectMemory, answerContext, mode: "context_fallback" });
+    }
     const answer = compactAnswer(resolved.answer, trimmed, retrieval, answerContext);
     const sources = safeSourceSummaries(retrieval);
     await rememberProjectMessage(projectContext, {
@@ -810,7 +820,7 @@ async function answerPip({ message, image, profile, subscription, history = [], 
     input: [...responseInput, ...(response.output || []), ...toolResults]
     }));
   } catch (error) {
-    console.warn(`OpenAI tool follow-up failed, using HydroPip fallback: ${error.message}`);
+    console.warn("OpenAI tool follow-up failed, using HydroPip fallback", error.status || "provider_error");
     return fallbackResult({ trimmed, recentHistory, retrieval, subscription, projectContext, userId, projectId, projectMemory, answerContext, mode: "ai_tool_error_fallback" });
   }
 
@@ -825,6 +835,9 @@ async function answerPip({ message, image, profile, subscription, history = [], 
     questionIntent,
     imageInput
   });
+  if (resolved.localFallback) {
+    return fallbackResult({ trimmed, recentHistory, retrieval, subscription, projectContext, userId, projectId, projectMemory, answerContext, mode: "context_fallback" });
+  }
   const answer = compactAnswer(resolved.answer, trimmed, retrieval, answerContext);
   const sources = safeSourceSummaries(retrieval);
   await rememberProjectMessage(projectContext, {
@@ -867,7 +880,8 @@ async function fallbackResult({ trimmed, recentHistory, retrieval, subscription,
   const fallbackQuestion = answerContext?.questionIntent === "hydroponic_guidance" && isFollowup(trimmed) && !Object.keys(statedGrowFacts(trimmed)).length
     ? withRecentContext(trimmed, recentHistory)
     : trimmed;
-  const answer = compactAnswer(contextualFallbackAnswer(fallbackQuestion, retrieval, answerContext), trimmed, retrieval, answerContext);
+  const answer = "Guide mode · This reply uses built-in guidance. No AI credit was used.\n\n" +
+    compactAnswer(contextualFallbackAnswer(fallbackQuestion, retrieval, answerContext), trimmed, retrieval, answerContext);
   const sources = safeSourceSummaries(retrieval);
   await rememberProjectMessage(projectContext, {
     userId,
@@ -1506,11 +1520,12 @@ async function resolveRelevantAnswer({ client, model, response, trimmed, respons
         return { answer: corrected, retryResponse };
       }
     } catch (error) {
-      console.warn(`OpenAI relevance retry failed, using contextual fallback: ${error.message}`);
+      console.warn("OpenAI relevance retry failed, using contextual fallback", error.status || "provider_error");
     }
   }
 
   return {
+    localFallback: true,
     answer: contextualFallbackAnswer(trimmed, retrieval, answerContext),
     retryResponse: null
   };
@@ -1588,7 +1603,7 @@ async function getOpenAiClient() {
   clientPromise ||= import("openai")
     .then(({ default: OpenAI }) => new OpenAI({ apiKey: process.env.OPENAI_API_KEY }))
     .catch((error) => {
-      console.warn(`OpenAI client unavailable, using rules fallback: ${error.message}`);
+      console.warn("OpenAI client unavailable, using rules fallback", error.status || "provider_error");
       return null;
     });
   return clientPromise;
