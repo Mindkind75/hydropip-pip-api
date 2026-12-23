@@ -9,7 +9,7 @@ export function initPipVoice({ request, context, consult, refresh }) {
   let pc, dc, stream, scope, generation = 0, timer, watcher, review, busy = false, history = [], lastWords = '', heardReview = false, reviewResponse = false, speaking = false, speechTurn = 0, transcriptTurn = 0, reviewedTurn = 0;
   const calls = new Set();
   const same = () => scope && ['memberId', 'projectId', 'conversationId'].every(k => scope[k] === context()[k]);
-  const state = text => { el('state').textContent = text; };
+  const state = text => { el('state').textContent = text;document.dispatchEvent(new CustomEvent('hydropip:voice-state',{detail:{active:Boolean(scope),label:text}})); };
   function line(who, text) { const p = document.createElement('p'); p.textContent = who + ': ' + text; el('transcript').append(p); p.scrollIntoView({ block: 'nearest' }); }
   function send(event) { if (dc?.readyState === 'open') dc.send(JSON.stringify(event)); }
   function stop(message = '') {
@@ -17,6 +17,7 @@ export function initPipVoice({ request, context, consult, refresh }) {
     dc = pc = stream = null; scope = null; review = null; busy = false; heardReview = false; reviewResponse = false; calls.clear();
     speaking = false; audio.srcObject = null; el('session').hidden = true; el('start').hidden = false; el('start').disabled = false;
     el('error').textContent = message;
+    document.dispatchEvent(new CustomEvent('hydropip:voice-state',{detail:{active:false,label:message||'Microphone off'}}));
   }
   function renderReview() {
     el('review').textContent = review ? 'Proposed changes in ' + review.grow + ': ' + review.rows.map(r => r.label + '. Before: ' + r.before + '. After: ' + r.after).join('. ') + '. Nothing is saved yet.' : '';
@@ -29,7 +30,13 @@ export function initPipVoice({ request, context, consult, refresh }) {
       if (busy) throw Error('Please wait for the current garden lookup to finish.');
       busy = true; state('Checking your notebook…');
       const args = JSON.parse(item.arguments || '{}');
-      if (item.name === 'consult_garden') {
+      if (item.name === 'prepare_tower_level') {
+        review=null;heardReview=false;lastWords='';renderReview();
+        const data=await request('/api/pip/projects/'+encodeURIComponent(scope.projectId)+'/tower-plan/field-review',{method:'POST',body:JSON.stringify({...args,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone})});
+        if(!same()||started!==generation)return;
+        review={...data.review,operationId:crypto.randomUUID()};renderReview();document.dispatchEvent(new CustomEvent('hydropip:field-review',{detail:review}));
+        output={saved:false,review:review.readback,instruction:'Read the readback verbatim. Ask for save those changes after the full readback.'};
+      } else if (item.name === 'consult_garden') {
         review = null; heardReview = false; lastWords = ''; renderReview();
         if (typeof args.question !== 'string' || !args.question.trim() || args.question.length > 6000) throw Error('Please ask a shorter question.');
         const data = await consult(args.question, history, { ...scope });
@@ -45,9 +52,12 @@ export function initPipVoice({ request, context, consult, refresh }) {
       } else if (item.name === 'confirm_changes') {
         if (!review || !heardReview || transcriptTurn <= reviewedTurn || !/^save those changes[.!?]*$/i.test(lastWords.trim())) throw Error('Nothing saved. First hear the complete review, then say exactly: save those changes.');
         const current = review; heardReview = false; lastWords = '';
-        const data = await request('/api/pip/projects/' + encodeURIComponent(scope.projectId) + '/action-reviews/' + encodeURIComponent(current.id) + '/apply', { method: 'POST', body: JSON.stringify({ confirm: true, reviewRevision: current.revision }) });
+        const data = current.kind==='tower'
+          ? await request('/api/pip/projects/'+encodeURIComponent(scope.projectId)+'/tower-plan/field-plant',{method:'POST',body:JSON.stringify({...current.input,operationId:current.operationId,confirm:true,conditionsConfirmed:true})})
+          : await request('/api/pip/projects/' + encodeURIComponent(scope.projectId) + '/action-reviews/' + encodeURIComponent(current.id) + '/apply', { method: 'POST', body: JSON.stringify({ confirm: true, reviewRevision: current.revision }) });
         if (!same() || started !== generation) return;
-        review = null; renderReview(); output = { saved: Boolean(data.review.appliedAt), garden: current.grow };
+        review = null; renderReview(); output = { saved: current.kind==='tower'?Boolean(data.plan?.receipts?.[current.operationId]):Boolean(data.review.appliedAt), garden: current.grow };
+        if(current.kind==='tower'&&output.saved)document.dispatchEvent(new CustomEvent('hydropip:field-saved',{detail:{review:current,result:data}}));
         try { await refresh(scope.projectId); } catch { output.notice = 'Saved. Reopen the notebook to refresh its display.'; }
       } else throw Error('That voice action is unavailable.');
     } catch (error) {
@@ -67,9 +77,9 @@ export function initPipVoice({ request, context, consult, refresh }) {
     if (data.type === 'response.output_audio_transcript.done') {
       line('Pip', data.transcript || '');
       // Authorize only if every actual proposed value appears in the spoken text.
-      const normalize = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+      const normalize = s => String(s).toLowerCase().replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g,w=>['zero','one','two','three','four','five','six','seven','eight','nine','ten'].indexOf(w)).replace(/[^a-z0-9]/g, '');
       const spoken = normalize(data.transcript);
-      reviewResponse = Boolean(review && spoken.includes(normalize(review.grow)) && review.rows.every(r => spoken.includes(normalize(r.label)) && spoken.includes(normalize(r.before)) && spoken.includes(normalize(r.after))));
+      reviewResponse = Boolean(review && (review.kind==='tower'?spoken.includes(normalize(review.readback)):spoken.includes(normalize(review.grow)) && review.rows.every(r => spoken.includes(normalize(r.label)) && spoken.includes(normalize(r.before)) && spoken.includes(normalize(r.after)))));
     }
     if (data.type === 'output_audio_buffer.stopped') { speaking = false; heardReview = reviewResponse; reviewedTurn = speechTurn; lastWords = ''; state('Listening…'); }
     if (data.type === 'output_audio_buffer.cleared') { speaking = false; heardReview = false; reviewResponse = false; }
@@ -94,7 +104,7 @@ export function initPipVoice({ request, context, consult, refresh }) {
       dc.onopen = () => { state('Listening…'); send({ type: 'response.create', response: { instructions: 'Introduce yourself as Pip in one short sentence. Ask what the gardener wants to work on. Do not claim to have checked any records.' } }); };
       dc.onclose = () => { if (started === generation) stop('Voice ended. Your microphone is off.'); };
       const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
-      const result = await request('/api/pip/voice/session', { method: 'POST', body: JSON.stringify({ sdp: offer.sdp, projectId: scope.projectId }) });
+      const result = await request('/api/pip/voice/session', { method: 'POST', body: JSON.stringify({ sdp: offer.sdp, projectId: scope.projectId,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone }) });
       if (started !== generation || !same()) return;
       await pc.setRemoteDescription({ type: 'answer', sdp: result.sdp });
       el('start').hidden = true; el('mute').textContent = 'Pause microphone';
@@ -102,9 +112,11 @@ export function initPipVoice({ request, context, consult, refresh }) {
     } catch (error) { if (started === generation) stop(error.name === 'NotAllowedError' ? 'Microphone access was blocked. Allow it in your browser, or continue typing.' : error.message); }
   }
   el('start').onclick = start; el('stop').onclick = () => stop('Conversation ended. Your microphone is off.');
+  document.addEventListener('hydropip:voice-start',()=>{if(!panel.hidden&&!scope)void start();});
+  document.addEventListener('hydropip:voice-stop',()=>stop('Conversation ended. Your microphone is off.'));
   el('mute').onclick = () => { const tracks = stream?.getAudioTracks() || []; const pause = tracks.some(t => t.enabled); tracks.forEach(t => { t.enabled = !pause; }); el('mute').textContent = pause ? 'Resume microphone' : 'Pause microphone'; state(pause ? 'Microphone paused' : 'Listening…'); heardReview = false; };
   document.addEventListener('visibilitychange', () => { if (document.hidden && scope) stop('Voice paused when you left the page. Tap Talk to Pip to restart.'); });
   window.addEventListener('pagehide', () => stop());
-  async function update() { const owner = context().memberId; if (!owner) { panel.hidden = true; stop(); return; } try { const result = await request('/api/pip/voice/status'); if (owner === context().memberId) panel.hidden = !result.enabled; } catch { panel.hidden = true; } }
+  async function update() { const owner = context().memberId; if (!owner) { panel.hidden = true; stop(); return; } try { const result = await request('/api/pip/voice/status'); if (owner === context().memberId) panel.hidden = !result.enabled; } catch { panel.hidden = true; } window.HydroPipVoiceAvailable=!panel.hidden;document.dispatchEvent(new CustomEvent('hydropip:voice-availability',{detail:!panel.hidden})); }
   return { update, stop };
 }

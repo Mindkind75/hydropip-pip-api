@@ -37,7 +37,7 @@ try {
   await check('Malformed offers and other gardens cannot create sessions', async () => { assert.equal((await api('session', { sdp: 'x', projectId: project.id })).status, 400); assert.equal((await api('session', { sdp: 'v=0', projectId: 'not-owned' })).status, 404); assert.equal(upstream, 0); });
   await check('Session proxy uses server credentials and grounded tools; returns only SDP', async () => {
     const r = await api('session', { sdp: 'v=0', projectId: project.id }); assert.equal(r.status, 200); const data = await r.json(); assert.deepEqual(Object.keys(data).sort(), ['previewSeconds', 'sdp']);
-    assert.equal(session.model, 'gpt-realtime-2.1-mini'); assert.equal(session.audio.input.transcription.model, 'gpt-transcribe'); assert.deepEqual(session.tools.map(t => t.name), ['consult_garden', 'confirm_changes']); assert.match(session.instructions, /Test garden/); assert.match(r.headers.get('cache-control'), /no-store/);
+    assert.equal(session.model, 'gpt-realtime-2.1-mini'); assert.equal(session.audio.input.transcription.model, 'gpt-transcribe'); assert.deepEqual(session.tools.map(t => t.name), ['prepare_tower_level', 'consult_garden', 'confirm_changes']); assert.match(session.instructions, /Test garden/); assert.match(r.headers.get('cache-control'), /no-store/);
   });
   await check('Voice startup is rate limited before reaching OpenAI', async () => { for (let i = 0; i < 2; i++) assert.equal((await api('session', { sdp: 'v=0', projectId: project.id })).status, 200); assert.equal((await api('session', { sdp: 'v=0', projectId: project.id })).status, 429); assert.equal(upstream, 3); });
   await check('Microphone policy is scoped to the preview app page', async () => { assert.match((await realFetch(base + '/pip.html')).headers.get('permissions-policy'), /microphone=\(self\)/); assert.match((await realFetch(base + '/home.html')).headers.get('permissions-policy'), /microphone=\(\)/); });
@@ -59,6 +59,8 @@ try {
       window.voice = window.setupVoice({ context: () => window.ctx, request: async (url, options) => {
         if (url.endsWith('/status')) return { enabled: true };
         if (url.endsWith('/session')) return { sdp: 'v=0', previewSeconds: 300 };
+        if (url.endsWith('/field-review')) return {review:{kind:'tower',projectId:'garden-a',grow:'Test garden',quantity:4,input:{tower:1,level:2},readback:'Test garden. Tower 1, level 2. Four pots of Basil.',rows:[{label:'Plant this level',before:'No plants recorded',after:'Test garden. Tower 1, level 2. Four pots of Basil.'}]}};
+        if (url.endsWith('/field-plant')) {window.applies++;const input=JSON.parse(options.body);return {plan:{receipts:{[input.operationId]:{at:'now'}}}};}
         if (url.endsWith('/apply')) { window.applies++; return { review: { appliedAt: 'now' } }; }
         return { review: { id: 'r', revision: 'rev', grow: 'Test garden', rows: [{ label: 'Add task', before: 'Not saved', after: 'Check pump tomorrow' }] } };
       }, consult: async () => ({ answer: 'Review a pump check.', actions: [{ type: 'create_reminders', reminders: [] }] }), refresh: async () => {} });
@@ -96,7 +98,12 @@ try {
       });
       await page.waitForFunction(() => window.writes.some(x => x.item?.call_id === 'c4')); assert.equal(await page.evaluate(() => window.applies), 1);
     });
-    await check('Switching gardens stops the mic and rejects late tool events', async () => { await page.evaluate(() => { window.ctx.projectId = 'garden-b'; }); await page.getByText('Voice ended because the selected garden or account changed.').waitFor(); assert.equal(await page.evaluate(() => window.stoppedTracks), 1); assert.equal(await page.evaluate(() => window.applies), 1); });
+    await check('Tower voice tool reviews and confirms through the atomic field endpoint',async()=>{
+      await page.evaluate(()=>window.callVoice('prepare_tower_level','tower-prepare'));await page.waitForFunction(()=>window.writes.some(x=>x.item?.call_id==='tower-prepare'));assert.equal(await page.evaluate(()=>window.applies),1);
+      await page.evaluate(()=>{window.emitVoice({type:'output_audio_buffer.started'});window.emitVoice({type:'response.output_audio_transcript.done',transcript:'Test garden. Tower one, level two. 4 pots of Basil.'});window.emitVoice({type:'output_audio_buffer.stopped'});window.emitVoice({type:'input_audio_buffer.speech_started'});window.emitVoice({type:'conversation.item.input_audio_transcription.completed',transcript:'Save those changes.'});window.callVoice('confirm_changes','tower-confirm');});
+      await page.waitForFunction(()=>window.writes.some(x=>x.item?.call_id==='tower-confirm'));assert.equal(await page.evaluate(()=>window.applies),2);
+    });
+    await check('Switching gardens stops the mic and rejects late tool events', async () => { await page.evaluate(() => { window.ctx.projectId = 'garden-b'; }); await page.getByText('Voice ended because the selected garden or account changed.').waitFor(); assert.equal(await page.evaluate(() => window.stoppedTracks), 1); assert.equal(await page.evaluate(() => window.applies), 2); });
     await check('Denied microphone permission explains recovery', async () => { await page.evaluate(() => { Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async () => { throw new DOMException('denied', 'NotAllowedError'); } }); }); await page.getByRole('button', { name: 'Talk to Pip', exact: true }).click(); await page.getByText(/Microphone access was blocked/).waitFor(); });
   }
 } finally {

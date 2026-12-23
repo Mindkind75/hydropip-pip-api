@@ -6,6 +6,8 @@
   "scripts": {
     "qa:voice": "node server/pip-voice-test.js",
     "qa:voice-ui": "node server/pip-voice-test.js --ui",
+    "qa:field": "node server/field-planting-test.js",
+    "qa:field-ui": "node server/field-planting-test.js --ui",
     "dev": "node server/index.js",
     "start": "node server/index.js",
     "smoke": "node server/smoke-test.js",
@@ -19,7 +21,7 @@
     "qa:growth": "node server/growth-report-test.js && node server/growth-browser-tracking-test.js",
     "qa:affiliate": "node server/affiliate-link-test.js",
     "qa:ai-monitor": "node server/pip-monitor-test.js && node server/pip-monitor-sdk-test.js",
-    "qa:all": "npm run qa:ai-monitor && npm run smoke && npm run test:security && npm run qa:site && npm run qa:seo && npm run qa:conversions && npm run qa:affiliate && npm run qa:pip && npm run qa:launch && npm run qa:daily && npm run qa:daily-sdk && npm run qa:cleanup && npm run qa:cleanup-sdk && npm run qa:reliability && npm run qa:answer-cleanup && npm run qa:pests && npm run qa:notebook && npm run qa:journal && npm run qa:guide && npm run qa:towers && npm run qa:choice && npm run qa:seed-save",
+    "qa:all": "npm run qa:ai-monitor && npm run smoke && npm run test:security && npm run qa:site && npm run qa:seo && npm run qa:conversions && npm run qa:affiliate && npm run qa:pip && npm run qa:launch && npm run qa:daily && npm run qa:daily-sdk && npm run qa:cleanup && npm run qa:cleanup-sdk && npm run qa:reliability && npm run qa:answer-cleanup && npm run qa:pests && npm run qa:notebook && npm run qa:journal && npm run qa:guide && npm run qa:towers && npm run qa:choice && npm run qa:seed-save && npm run qa:field && npm run qa:voice",
     "qa:notebook": "node server/notebook-organization-test.js",
     "qa:notebook-ui": "node server/notebook-organization-test.js --ui",
     "qa:pests": "node server/seasonal-pest-test.js",

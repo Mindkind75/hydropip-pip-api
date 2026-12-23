@@ -5,6 +5,7 @@ import "dotenv/config";
 import { checkDatabaseTls } from "./databaseTls.js";
 import express from "express";
 import { installPipVoice, voiceEnabled } from './pipVoice.js';
+import { previewFieldPlanting, confirmFieldPlanting } from './towerPlanner.js';
 import cors from "cors";
 import path from "node:path";
 import net from "node:net";
@@ -839,6 +840,8 @@ app.post('/api/pip/projects/:projectId/tower-plan/finish',growResourceRoute(fini
 app.post('/api/pip/projects/:projectId/tower-plan/level',growResourceRoute(saveTowerLevel));
 app.post('/api/pip/projects/:projectId/tower-plan/crop-update',growResourceRoute(updateTowerPositions));
 app.post('/api/pip/projects/:projectId/tower-plan/undo',growResourceRoute(undoTowerAction));
+app.post('/api/pip/projects/:projectId/tower-plan/field-review',growResourceRoute(previewFieldPlanting));
+app.post('/api/pip/projects/:projectId/tower-plan/field-plant',growResourceRoute(confirmFieldPlanting));
 app.get('/api/pip/projects/:projectId/resources',growResourceRoute(async args=>({resources:await getGrowResources(args)}),{pro:false}));
 app.get('/api/pip/projects/:projectId/understanding',growResourceRoute(async args=>({understanding:await growUnderstanding(args)}),{pro:false}));
 app.patch('/api/pip/projects/:projectId/build',growResourceRoute(async args=>({resources:await saveGrowBuild(args)})));

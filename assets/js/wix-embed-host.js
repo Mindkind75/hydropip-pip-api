@@ -8,6 +8,16 @@
   function set(node,key,value){if(node&&node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value,'important')}
   function kind(frame){try{var url=new URL(frame.src);if(url.origin!==origin)return null;if(url.pathname==='/home.html'&&location.pathname==='/')return 'home';if(url.pathname==='/pip.html'&&/^\/pip\/?$/.test(location.pathname))return 'pip'}catch(error){}return null}
   function fit(frame,type){
+    if(type==='pip'){
+      var permissions=(frame.getAttribute('allow')||'').split(';').map(function(value){return value.trim()}).filter(function(value){return value&&!/^microphone(?:\s|$)/i.test(value)});
+      permissions.push('microphone '+origin);
+      var allow=permissions.join('; ');if(frame.getAttribute('allow')!==allow){
+        frame.setAttribute('allow',allow);
+        // Inherited permissions are fixed when the child document navigates.
+        // Apply the new policy once when this Pip iframe is first discovered.
+        if(!frame.dataset.pipMicrophoneReady){frame.dataset.pipMicrophoneReady='true';frame.src=frame.src;}
+      }
+    }
     var component=frame.closest('[id^="comp-"]');if(!component)return;
     set(component,'width','100%');set(component,'max-width','none');set(component,'min-width','0px');set(component,'margin-left','0px');set(component,'margin-right','0px');set(component,'justify-self','stretch');
     set(frame,'width','100%');set(frame,'display','block');

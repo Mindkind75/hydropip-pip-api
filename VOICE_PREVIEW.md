@@ -1,6 +1,6 @@
 # Pip conversation preview
 
-Local implementation for owner review; disabled by default. Camera is deferred.
+Pro conversation preview for the owner and Curtis to try as the rebuild is published. Camera is deferred.
 
 ## What it does
 
@@ -16,9 +16,11 @@ Local implementation for owner review; disabled by default. Camera is deferred.
 
 Use the existing server-side OpenAI key. Do not put a key in browser code, a URL, the notebook or a committed file.
 
-Set `PIP_VOICE_PREVIEW=true` and set `PIP_VOICE_PREVIEW_MEMBERS` to the exact signed-in owner member ID. An active Pip Pro account is required. The default model is `gpt-realtime-2.1-mini`, with `gpt-transcribe` input transcription and cedar voice. Deployment is a separate step and has not been performed.
+An active Pip Pro account is required. The preview is enabled unless `PIP_VOICE_PREVIEW=false`. To restrict it further, set `PIP_VOICE_PREVIEW_MEMBERS` to a comma-separated list of exact signed-in member IDs. The default model is `gpt-realtime-2.1-mini`, with `gpt-transcribe` input transcription and cedar voice.
 
-First test the app directly over HTTPS. Wix must delegate microphone permission to its embedded app with an iframe `allow="microphone"` and compatible parent Permissions Policy before embedded voice can work. The backend permits the microphone only for `/pip.html` and `/pip` when the feature flag is on. Other pages remain blocked.
+The My Crops tower map now has a **Garden with Pip** screen. Touch planting and the `prepare_tower_level` voice tool use the same read-only field review and atomic field planting endpoint. A whole level is recorded in one transaction after confirmation, with retry receipts and stale-record checks. The screen fills the recorded level and counts actual saved plants in the current visit. No score is awarded for a preview. Crop ambiguity, missing planting method and occupied levels require clarification. Individual-pot work remains in the optional tower-map controls.
+
+The Wix embed host script delegates the microphone only to the known HydroPip Pip iframe origin, preserving its other permission directives. A compatible top-level Wix Permissions Policy and the gardener's browser permission are still required. The backend permits the microphone only for `/pip.html` and `/pip` when the feature is on. Other pages remain blocked. Refresh the Wix page after deployment before testing audio.
 
 ## Owner test
 

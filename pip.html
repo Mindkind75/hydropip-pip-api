@@ -391,6 +391,7 @@ html.pip-pro-route .notebook-paper{overflow:visible}
 <script src="/assets/js/notebook-organization.js"></script>
 <script src="/assets/js/pip-session.js"></script>
 <link rel="stylesheet" href="/assets/css/pip-voice.css">
+<link rel="stylesheet" href="/assets/css/garden-field.css">
 <script src="/assets/js/conversation-workspace.js"></script>
 <link rel="stylesheet" href="/assets/css/tower-planner.css"><script src="/assets/js/tower-profile.js"></script><script src="/assets/js/tower-planner.js"></script>
 <script src="/assets/js/profile-fields.js"></script><script src="/assets/js/workspace-navigation.js"></script>
@@ -700,6 +701,7 @@ html.pip-pro-route .notebook-paper{overflow:visible}
   document.querySelector('#proRetryGrow').addEventListener('click',function(){loadProData()});
   async function rawProRequest(path,options){if(workspaceDeleted)throw Error("This workspace was deleted.");var response=await sessionClient.request(pipApiBase+path,Object.assign({headers:requestHeaders()},options||{}));var data=await response.json().catch(function(){return{}});if(!response.ok)throw Object.assign(new Error(data.message||data.error||"Pip Pro request failed"),{status:response.status});return data}
   var voicePromise=import('/assets/js/pip-voice.js').then(function(module){return module.initPipVoice({request:rawProRequest,context:function(){var id=proMode?proProjectSelect.value:activeProjectId;var project=proProjects.find(function(p){return p.id===id});return{memberId:userId(),projectId:id,conversationId:activeConversationId,title:project?project.title:'Selected garden'}},consult:async function(question,history,scope){return rawProRequest('/api/pip/chat',{method:'POST',body:JSON.stringify({message:question,history:history,projectId:scope.projectId,conversationId:scope.conversationId})})},refresh:async function(id){if(proMode&&proProjectSelect.value===id)await loadProData()}})});
+  var fieldPromise=import('/assets/js/garden-field.js').then(function(module){return module.initGardenField({request:rawProRequest,context:function(){var id=proMode?proProjectSelect.value:activeProjectId;var project=proProjects.find(function(p){return p.id===id});return{memberId:userId(),projectId:id,title:project?project.title:'Selected garden'}},refresh:async function(id){if(proMode&&proProjectSelect.value===id){await loadProData();await window.HydroPipTowerPlanner.refresh()}}})});
   function normalizeExperienceMode(value){return["guided","standard","detailed"].indexOf(String(value||""))!==-1?String(value):"guided"}
   function showProNotice(message,type){if(!proToast||!message)return;clearTimeout(proToastTimer);proToast.textContent=message;proToast.className="pro-toast show"+(type==="error"?" error":"");proToastTimer=setTimeout(function(){proToast.classList.remove("show")},3200);if(message==="Your first Rhythm is ready."){var firstProject=selectedProProject();setTimeout(function(){celebrateProMilestone(milestoneForStage(firstProject&&firstProject.systemProfile&&firstProject.systemProfile.systemStage))},120)}}
   function selectedProProject(){return proProjects.find(function(project){return project.id===proProjectSelect.value})||null}

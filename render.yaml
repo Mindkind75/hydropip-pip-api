@@ -79,6 +79,8 @@ services:
         value: 10
       - key: PIP_AI_DISABLED
         value: false
+      - key: PIP_VOICE_PREVIEW
+        value: true
       - key: PIP_MODEL_INPUT_COST_PER_MILLION
         value: 0.10
       - key: PIP_MODEL_OUTPUT_COST_PER_MILLION
