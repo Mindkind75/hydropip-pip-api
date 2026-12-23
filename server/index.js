@@ -3,6 +3,7 @@ import { routeConversation, claimChatExchange, finishChatExchange, getChatExchan
 import { getGrowResources, saveGrowBuild, saveNutrientDraft, previewNutrientBatch, saveNutrientBatch, deleteNutrientBatch, growUnderstanding } from './growResources.js';
 import "dotenv/config";
 import express from "express";
+import { installPipVoice, voiceEnabled } from './pipVoice.js';
 import cors from "cors";
 import path from "node:path";
 import net from "node:net";
@@ -152,7 +153,8 @@ app.use((req, res, next) => {
   let policyPath = req.path;
   try { policyPath = path.posix.normalize(decodeURIComponent(policyPath).replaceAll("\\", "/")); } catch { /* Invalid paths are rejected below. */ }
   const gameRequest = policyPath === "/game" || policyPath.startsWith("/game/");
-  res.set("Permissions-Policy", gameRequest ? "camera=(), microphone=(), geolocation=(), payment=(), fullscreen=(self)" : "camera=(self), microphone=(), geolocation=()");
+  const voicePage = voiceEnabled() && ['/pip.html', '/pip'].includes(policyPath);
+  res.set("Permissions-Policy", gameRequest ? "camera=(), microphone=(), geolocation=(), payment=(), fullscreen=(self)" : 'camera=(self), microphone=' + (voicePage ? '(self)' : '()') + ', geolocation=()');
   res.set("Cross-Origin-Resource-Policy", "cross-origin");
   res.set("Content-Security-Policy", gameRequest ? [
     "default-src 'self'", "base-uri 'self'", "object-src 'none'", "script-src 'self'",
@@ -627,6 +629,7 @@ app.patch("/api/pip/admin/review-items/:id", requirePipAdmin, async (req, res, n
 
 app.use("/api/pip/users", requirePipMember);
 app.use("/api/pip/projects", requirePipMember);
+installPipVoice(app, { requireMember: requirePipMember, getProject });
 app.use("/api/pip/feedback", requirePipMember, feedbackRateLimit);
 
 app.post("/api/pip/users", async (req, res, next) => {
@@ -1433,6 +1436,7 @@ function contentSecurityPolicy() {
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
+    "media-src 'self' blob:",
     "font-src 'self' data: https:",
     "connect-src 'self' https://www.hydropip.com https://hydropip.com https://*.wix.com https://*.wixsite.com https://*.wixstatic.com",
     "frame-src 'self' https:",

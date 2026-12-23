@@ -1,0 +1,8 @@
+.pip-voice { position:fixed; right:16px; bottom:max(16px,env(safe-area-inset-bottom)); z-index:1500; width:min(380px,calc(100vw - 32px)); padding:14px; border:1px solid #c9bea2; border-radius:16px; background:#fffbed; color:#243d2c; box-shadow:0 8px 30px #203c2833; font:16px/1.45 system-ui,sans-serif; }
+.pip-voice[hidden],.pip-voice [hidden]{display:none!important}
+.pip-voice button { min-height:48px; padding:10px 16px; border:1px solid #386449; border-radius:24px; background:#fffbed; color:#244d35; font:inherit; cursor:pointer; margin:4px 3px; }
+.pip-voice [data-voice-start] { width:100%; background:#25563a; color:white; font-weight:700; }
+.pip-voice button:focus-visible {outline:3px solid #bf801f;outline-offset:3px}
+.pip-voice [data-voice-transcript] { max-height:32dvh; overflow:auto; background:repeating-linear-gradient(transparent 0 27px,#dbd4bc66 28px); }
+.pip-voice p {margin:8px 0}.pip-voice small{display:block;font-size:12px}.pip-voice [data-voice-error]{font-size:14px}.pip-voice [data-voice-review]:not(:empty){padding:10px;border-left:4px solid #b57624;background:#fff1c9;max-height:20dvh;overflow:auto}
+@media(max-width:600px){.pip-voice{right:8px;width:calc(100vw - 16px);bottom:max(8px,env(safe-area-inset-bottom));padding:10px}.pip-voice [data-voice-transcript]{max-height:26dvh}}

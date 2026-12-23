@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "qa:voice": "node server/pip-voice-test.js",
+    "qa:voice-ui": "node server/pip-voice-test.js --ui",
     "dev": "node server/index.js",
     "start": "node server/index.js",
     "smoke": "node server/smoke-test.js",

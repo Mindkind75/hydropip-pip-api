@@ -79,7 +79,12 @@ export const saveTowerLevel=args=>transaction(args,state=>{
  checkVersion(state,args);if(args.confirm!==true)fail('Confirm your level choice.');const shape=towerShape(state.project.systemProfile);
  if(!shape||!integer(args.tower,1,shape.towers)||!integer(args.level,1,shape.levels)||!integer(args.quantity,0,shape.pots))fail('Choose a valid tower, level and number of pots.');
  const packet=state.seeds.find(s=>s.id===args.seedId&&(s.plantingLocation||'seed_vault')==='seed_vault');if(Number(args.quantity)&&!packet)fail('Choose a seed from your Seed Vault.');
- manualPlan(state);const targets=state.plan.slots.filter(s=>s.tower===Number(args.tower)&&s.level===Number(args.level));
+ manualPlan(state);let targets=state.plan.slots.filter(s=>s.tower===Number(args.tower)&&s.level===Number(args.level));
+ if(args.positions!==undefined){
+  if(!Array.isArray(args.positions)||!args.positions.length||new Set(args.positions).size!==args.positions.length||args.positions.some(i=>!Number.isInteger(i)||!targets.some(s=>s.index===i))||Number(args.quantity)!==args.positions.length)fail('Choose the exact pots on this level.');
+  targets=targets.filter(s=>args.positions.includes(s.index));
+  if(targets.some(s=>s.status==='growing'))fail('A selected pot is already planted. Choose an empty pot.',409);
+ }
  if(Number(args.quantity)&&targets.some(s=>s.status==='growing'&&(s.crop!==packet.crop||(s.variety||'')!==(packet.variety||''))))fail('Another crop is planted on this level. Move or remove it before choosing a different crop.');
  const free=targets.filter(s=>s.status!=='growing');if(Number(args.quantity)>free.length)fail('This level has '+free.length+' unplanted pots.');
  for(const slot of free)clearSlot(slot);
