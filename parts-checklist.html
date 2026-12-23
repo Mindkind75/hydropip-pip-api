@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=yes">
 <meta name="robots" content="noindex,nofollow">
 <link rel="canonical" href="https://www.hydropip.com/track-my-build">
+<script src="/assets/js/member-data.js"></script>
 <script src="/assets/js/conversion-tracking.js?v=20261003"></script>
 <title>Track My Build | HydroPip</title>
 <style>
@@ -197,7 +198,16 @@ html.is-wix-embed body{height:100%;min-height:0;overflow-y:auto;overscroll-behav
   accessTimer=setTimeout(showTrackAccess,2200);
   var buildSelect=document.querySelector('#buildGrowSelect'),buildNote=document.querySelector('#buildGrowNote'),buildAttach=document.querySelector('#buildGrowAttach');
   async function buildRequest(path,method,body,token){var response=await fetch(path,{method:method||'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});var result=await response.json();if(!response.ok)throw Object.assign(Error(result.message||result.error||'Build save failed'),{status:response.status});return result}
+  var buildDeleted=false;
+  window.HydroPipMemberData.onDelete(function(member){
+    if(memberKey!==member)return false;
+    buildDeleted=true;++sessionGeneration;
+    if(estimateSync)estimateSync.dispose();
+    estimateSync=null;sessionToken=null;memberKey="";clearTimeout(accessTimer);
+    return true;
+  });
   async function startBuildSession(data){
+    if(buildDeleted)return;
     var nextToken=data.sessionToken||null,nextMember=tokenMemberKey(nextToken)||String(data.member&&data.member.id||'');
     var generation=++sessionGeneration;if(estimateSync)estimateSync.dispose();estimateSync=null;
     sessionToken=nextToken;memberKey=nextMember;applyAccountEstimate({});showTrackAccess();buildAttach.hidden=true;form.inert=true;grid.inert=true;buildSelect.disabled=true;
@@ -230,7 +240,7 @@ html.is-wix-embed body{height:100%;min-height:0;overflow-y:auto;overscroll-behav
   var hashToken=new URLSearchParams(location.hash.slice(1)).get('session');
   if(hashToken){try{sessionStorage.setItem('hydropipToolSession',hashToken)}catch(error){}history.replaceState(null,'',location.pathname+location.search)}
   if(window.parent===window){try{hashToken=hashToken||sessionStorage.getItem('hydropipToolSession')}catch(error){}if(hashToken)startBuildSession({sessionToken:hashToken})}
-  Promise.all([fetch('/data/build-items.json').then(function(r){return r.json()}),fetch('/data/site-planning.json').then(function(r){return r.json()})]).then(function(data){catalog=data[0];sitePlanning=data[1];optionalPicks.innerHTML=catalog.items.filter(function(item){return item.category==="optional"&&item.active}).map(function(item){return'<label><input type="checkbox" value="'+item.id+'"><span>'+esc(item.name)+'</span></label>'}).join('');applySavedOptions(saved);estimateNow();try{window.parent.postMessage({type:"HYDROPIP_TRACK_READY"},"*")}catch(error){}}).catch(function(){results.innerHTML='<p class="note">The build catalog could not load. Refresh the page or ask Pip for help.</p>'});
+  Promise.all([fetch('/data/build-items.json?v=20261222').then(function(r){return r.json()}),fetch('/data/site-planning.json').then(function(r){return r.json()})]).then(function(data){catalog=data[0];sitePlanning=data[1];optionalPicks.innerHTML=catalog.items.filter(function(item){return item.category==="optional"&&item.active}).map(function(item){return'<label><input type="checkbox" value="'+item.id+'"><span>'+esc(item.name)+'</span></label>'}).join('');applySavedOptions(saved);estimateNow();try{window.parent.postMessage({type:"HYDROPIP_TRACK_READY"},"*")}catch(error){}}).catch(function(){results.innerHTML='<p class="note">The build catalog could not load. Refresh the page or ask Pip for help.</p>'});
 })();
 </script>
 <script>

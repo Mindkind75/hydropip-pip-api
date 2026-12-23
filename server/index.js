@@ -2,6 +2,7 @@ import {getTowerPlan,previewTowerPlan,saveTowerPlan,mapExistingCrop,confirmTower
 import { routeConversation, claimChatExchange, finishChatExchange, getChatExchange, messagePage, moveExchange, previewConversationOrganization } from './conversationMemory.js';
 import { getGrowResources, saveGrowBuild, saveNutrientDraft, previewNutrientBatch, saveNutrientBatch, deleteNutrientBatch, growUnderstanding } from './growResources.js';
 import "dotenv/config";
+import { checkDatabaseTls } from "./databaseTls.js";
 import express from "express";
 import cors from "cors";
 import path from "node:path";
@@ -258,7 +259,7 @@ app.use(express.static(rootDir, {
       res.set("Cache-Control", "public, max-age=31536000, immutable");
       return;
     }
-    if ([".html", ".css", ".js"].includes(extension)) {
+    if (relative === "data/build-items.json" || [".html", ".css", ".js"].includes(extension)) {
       res.set("Cache-Control", "no-cache, max-age=0, must-revalidate");
       return;
     }
@@ -1444,6 +1445,16 @@ function contentSecurityPolicy() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.env.DATABASE_URL) {
+    try {
+      const { Pool } = await import("pg");
+      await checkDatabaseTls(Pool);
+    } catch (error) {
+      // Never print the connection string, a certificate or credentials.
+      console.error("Database TLS startup check failed.", error.code || "Invalid database configuration");
+      process.exit(1);
+    }
+  }
   app.listen(port, () => {
     console.log(`HydroPip Pip API running on port ${port}`);
   });

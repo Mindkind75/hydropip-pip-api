@@ -7,7 +7,7 @@
     "dev": "node server/index.js",
     "start": "node server/index.js",
     "smoke": "node server/smoke-test.js",
-    "test:security": "node server/security-test.js",
+    "test:security": "node server/security-test.js && node server/database-tls-test.js",
     "qa:pip": "node server/pip-qa-suite.js",
     "qa:live": "node server/pip-live-qa.js",
     "qa:routes": "node server/live-route-qa.js",
@@ -58,6 +58,7 @@
     "qa:choice": "node server/notebook-choice-test.js",
     "qa:choice-ui": "node server/notebook-choice-test.js --ui",
     "qa:seed-save": "node server/seed-save-test.js",
+    "qa:deletion-ui": "node server/seed-save-test.js --ui --deletion",
     "qa:seed-save-ui": "node server/seed-save-test.js --ui"
   },
   "overrides": {

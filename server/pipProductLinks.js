@@ -11,6 +11,7 @@ export function tagAmazonUrl(value) {
     const host = url.hostname.toLowerCase();
     if (host === "affiliate-program.amazon.com") return raw;
     if (host !== "amazon.com" && !host.endsWith(".amazon.com")) return raw;
+    if (/B013646334|B0GQQP8M83/i.test(raw)) return "[Retired link. Source locally.]";
     url.protocol = "https:";
     url.hostname = "www.amazon.com";
     url.searchParams.set("tag", amazonAffiliateTag);

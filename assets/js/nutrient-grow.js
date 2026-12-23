@@ -12,6 +12,11 @@ export async function initGrowCalculator({form,config,token,updateProgramUi,clea
   // The signed subject is used only for the local cache namespace. Every API
   // request still verifies the signature and authorizes the grow on the server.
   const pieces=token.split('.'),payload=JSON.parse(atob(pieces[pieces.length===2?0:1].replaceAll('-','+').replaceAll('_','/'))),memberId=payload.sub;
+  window.HydroPipMemberData.onDelete(member=>{
+    if(member!==memberId)return false;
+    ++epoch;scope='';dirty=false;clearTimeout(timer);
+    return true;
+  });
   const key=id=>'hydropipNutrientDraftV1:'+encodeURIComponent(memberId)+':'+encodeURIComponent(id);
   const values=()=>Object.fromEntries(fields.map(id=>[id,id==='fresh'?$(id).checked:$(id).value]));
   const defaults=values();

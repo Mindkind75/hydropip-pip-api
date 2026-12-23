@@ -1106,7 +1106,8 @@ const contextualPartAnswer = await askPip({
   subscription: { active: false }
 });
 assert.equal(contextualPartAnswer.answer.includes("3/4-inch"), true);
-assert.equal(contextualPartAnswer.answer.includes("B013646334"), true);
+assert.match(contextualPartAnswer.answer, /GHT.*matches your hose end/);
+assert.doesNotMatch(contextualPartAnswer.answer, /B013646334|B0GQQP8M83/i);
 
 const deletedData = await deleteUserData({ userId: "test-user" });
 assert.equal(deletedData.deleted, true);

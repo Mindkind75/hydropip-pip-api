@@ -66,6 +66,71 @@ try {
     const records = async () => (await api(root + '/seeds')).seeds;
     await page.goto(base + '/pip.html?pro=1&projectId=' + a.id + '&focus=seeds'); await session(); await ready(); await openForm();
     await field('crop').fill('Basil'); await field('variety').fill('Double tap');
+    if (process.argv.includes('--deletion')) {
+      await field('notes').fill('TEST-UNSAVED-SEED');
+      await page.locator('[data-pro-page=profile]').first().click();
+      await page.locator('#proProfileForm [name=title]').fill('TEST-UNSAVED-PROFILE');
+      const sibling = await context.newPage();
+      sibling.on('pageerror', e => errors.push(e.message));
+      await sibling.goto(base + '/pip.html?pro=1&projectId=' + b.id + '&focus=seeds');
+      await sibling.evaluate(data => window.postMessage(data, location.origin), {
+        type: 'HYDROPIP_PIP_SESSION', sessionToken: token, member, subscription
+      });
+      await sibling.waitForFunction(() => document.querySelector('[data-pro-panel=seeds]').getAttribute('aria-busy') === 'false');
+      const peer = await context.newPage();
+      await peer.goto(base + '/pip.html?pro=1&projectId=' + otherGrow.id + '&focus=seeds');
+      await peer.evaluate(data => window.postMessage(data, location.origin), {
+        type: 'HYDROPIP_PIP_SESSION', sessionToken: otherToken, member: other, subscription
+      });
+      await peer.waitForFunction(() => document.querySelector('[data-pro-panel=seeds]').getAttribute('aria-busy') === 'false');
+      for (const tab of [page, sibling, peer]) {
+        await tab.evaluate(({owner, other, token, grow}) => {
+          for (const [id, marker] of [[owner, 'TEST-DELETE'], [other, 'TEST-PRESERVE']]) {
+            sessionStorage['hydropip:noteDraft:' + JSON.stringify([id, grow])] = marker;
+            localStorage['hydropipNutrientDraftV1:' + id + ':' + grow] = marker;
+            localStorage['hydropipBuildSyncV3:' + id + ':grow:' + grow] = marker;
+            localStorage['hydropipBuildSyncV3:' + id] = marker;
+            localStorage['hydropipPipConversation_' + id + '_' + grow] = marker;
+          }
+          sessionStorage.hydropipToolSession = token;
+        }, {owner: member.id, other: other.id, token: tab === peer ? otherToken : token, grow: b.id});
+      }
+      const inspect = tab => tab.evaluate(() => {
+        const values = Object.values(localStorage).concat(Object.values(sessionStorage));
+        return { drafts: values.filter(v => /TEST-(UNSAVED|DELETE)/.test(v)).length,
+          kept: values.filter(v => v === 'TEST-PRESERVE').length, tool: !!sessionStorage.hydropipToolSession };
+      });
+      const before = await inspect(page);
+      assert.deepEqual(before, {drafts: 7, kept: 5, tool: true});
+      await page.locator('[data-pro-page=account]').first().click();
+      page.on('dialog', dialog => dialog.accept());
+      const remove = () => page.locator('#proDeleteData').evaluate(button => button.click());
+      await page.route('**/users/me', route => route.fulfill({status: 503, json: {error: 'Temporary failure'}}), {times: 1});
+      await remove();
+      await page.locator('#proWorkspaceStatus').filter({hasText: 'Temporary failure'}).waitFor({state: 'attached', timeout: 5000});
+      assert.deepEqual(await inspect(page), before);
+      assert.ok((await records()).length);
+      console.log('PASS Failed deletion preserves the saved records and both kinds of unsaved drafts');
+      await sibling.evaluate(() => Object.defineProperty(navigator, 'onLine', {value: false, configurable: true}));
+      const response = page.waitForResponse(r => r.request().method() === 'DELETE' && r.url().endsWith('/users/me'));
+      await remove();
+      assert.equal((await response).status(), 200);
+      await page.waitForURL('**/pip-cleared.html');
+      await sibling.getByText(/saved Pip data has been deleted/).waitFor({timeout: 5000});
+      await sibling.evaluate(() => { delete navigator.onLine; window.dispatchEvent(new Event('online')); });
+      await sibling.waitForURL('**/pip-cleared.html');
+      for (const tab of [page, sibling, peer]) {
+        assert.deepEqual(await inspect(tab), {drafts: 0, kept: 5, tool: tab === peer});
+      }
+      assert.ok(peer.url().includes(otherGrow.id));
+      assert.equal((await req(root + '/seeds')).status, 404);
+      assert.equal((await api('/projects/' + otherGrow.id + '/seeds', 'GET', undefined, otherToken)).seeds.length, 1);
+      await page.goto(base + '/pip.html?pro=1'); await session(); await page.reload(); await session();
+      assert.equal((await inspect(page)).drafts, 0);
+      assert.deepEqual(errors, []);
+      console.log('PASS Successful deletion clears drafts, chat keys, tool token and pending writes across tabs after reconnect and reload, preserving another member');
+    }
+    if (!process.argv.includes('--deletion')) {
     let release, writes = 0; const blocked = new Promise(r => release = r);
     await context.route('**/seeds', async route => { if (route.request().method() === 'POST') { writes++; await blocked; } await route.continue(); });
     const savedResponse = page.waitForResponse(r => r.url().endsWith('/seeds') && r.request().method() === 'POST');
@@ -125,5 +190,6 @@ try {
     await page.locator('#proProjectSelect').selectOption(a.id); await ready(); await page.locator('#proProjectSelect').selectOption(b.id); await ready();
     assert.equal(await field('notes').inputValue(), 'Memory fallback');
     console.log('PASS In-memory draft fallback survives grow switching when browser storage is unavailable');
+    }
   }
 } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); await memory.closeMemoryForTests(); }

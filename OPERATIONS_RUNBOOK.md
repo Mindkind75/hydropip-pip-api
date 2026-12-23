@@ -83,6 +83,16 @@ After rotation, test member session exchange, Pip chat, Pip Pro entitlement, adm
 8. Confirm the Render deployment is healthy.
 9. Verify Home, Track My Build, Pip, signup, and Pip Pro on desktop and phone.
 
+## Postgres TLS readiness
+
+The web process verifies two fresh TLS sessions and runs SELECT 1 before listening. The application pool uses the same certificate and hostname verification. Confirm that /api/pip/health returns persistent and verifiedTls as true. The file-backed test mode has no TLS flag.
+
+For the HydroPip Ohio service, confirm that Render allows the service to connect to the database’s external endpoint. If the region changes, set the full provider URL or update PIP_DATABASE_RENDER_REGION. For a private CA, set PIP_DATABASE_CA_PEM from a trusted provider source. Keep the network rules unchanged during a deploy.
+
+If the check fails, leave the previous healthy instance serving traffic. Check the endpoint, region, access rules and provider trust chain. Restore the previous working endpoint or deployment if needed. Never turn off certificate checks to clear a failed deployment.
+
+Run npm run qa:deletion-ui with Playwright to test browser cleanup with fictional accounts only.
+
 ## Quarterly access review
 
 - Confirm 2FA remains enabled on Wix, Render, GitHub, OpenAI, email, and the domain registrar.
