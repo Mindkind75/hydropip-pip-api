@@ -1362,7 +1362,7 @@ app.post("/api/pip/chat", async (req, res, next) => {
 
     answerTiming = result.performance;
     answerMode = result.mode;
-    if (["ai_error_fallback", "ai_tool_error_fallback", "rules_fallback"].includes(result.mode)) {
+    if (["ai_error_fallback", "ai_tool_error_fallback", "rules_fallback", "context_fallback"].includes(result.mode)) {
       aiMonitor.recordFailure("chat", result.mode);
     }
 

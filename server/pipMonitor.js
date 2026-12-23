@@ -79,10 +79,14 @@ export function createMonitor({
       const result = await analyze(sampleFeedback);
       return { problem: result?.analyzedBy === "ai" && result.model && result.summary ? null : "fallback", model: result?.model };
     }, 6 * hour, 15 * minute));
-    if (now() >= nextFeed) jobs.push(check(feed, "calendar", async () => ({
-      entries: await calendar([...new Set([chatModel(), feedbackModel(), chat.model, feedback.model].filter(Boolean))])
-    }), 24 * hour, hour));
-    await Promise.all(jobs);
+    if (now() >= nextFeed) {
+      await Promise.all(jobs);
+      await check(feed, "calendar", async () => ({
+        entries: await calendar([...new Set([chatModel(), feedbackModel(), chat.model, feedback.model].filter(Boolean))])
+      }), 24 * hour, hour);
+    } else {
+      await Promise.all(jobs);
+    }
   }
   function run() {
     if (!running) running = tick().finally(() => { running = null; });
@@ -101,8 +105,8 @@ export function createMonitor({
     const calendarState = summarize(feed, 27 * hour);
     const status = main.status === "healthy" && !["healthy", "disabled"].includes(triage.status)
       ? (triage.status === "checking" ? "checking" : "degraded") : main.status;
-    return { status, chat: { ...main, model: chatModel(), outputTokens: chat.tokens || 0, estimatedCostUsd: chat.cost ?? null },
-      feedback: { ...triage, model: feedbackModel() }, calendar: { ...calendarState, retirements } };
+    return { status, chat: { ...main, model: chat.model || chatModel(), outputTokens: chat.tokens || 0, estimatedCostUsd: chat.cost ?? null },
+      feedback: { ...triage, model: feedback.model || feedbackModel() }, calendar: { ...calendarState, retirements } };
   }
   return { run, snapshot, recordFailure, start() {
     const poll = () => run().catch(() => log({ service: "monitor", status: "error" }));

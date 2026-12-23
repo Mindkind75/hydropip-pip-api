@@ -66,6 +66,17 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    results.push({name:'Plan My Grow has a stable, relevant opening',pass:before.includes('What would you like to harvest:')&&after===before&&await f.page.locator('.pip-starters button').count()===3,before:before.slice(0,150),after:after.slice(0,150)});
    await f.context.close();
   }
+  {
+   const f=await fixture({savedMessages:[{role:"assistant",content:"**Tower 2** is **25% below**. <i>text</i> **https://www.hydropip.com/pip**"}]});
+   await f.start();
+   const reply=f.page.locator("#pipLog .msg.pip .bubble").filter({hasText:"Tower 2"}).last();
+   await reply.waitFor({timeout:4000});
+   const text=await reply.innerText();
+   results.push({name:"Saved Pip answers show emphasis and working links while treating markup as plain text",
+    pass:!text.includes("**")&&text.includes("<i>text</i>")&&await reply.locator("strong").count()===3&&
+    await reply.locator("i").count()===0&&await reply.locator("a").getAttribute("href")==="https://www.hydropip.com/pip"});
+   await f.context.close();
+  }
   for(const holdChat of [false,true]){
    const f=await fixture({holdHistory:true,holdChat});
    await f.start();await f.waitFor(()=>f.state.historyRoutes.length>0);
