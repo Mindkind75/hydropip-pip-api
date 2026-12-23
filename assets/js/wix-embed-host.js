@@ -10,7 +10,8 @@
   function fit(frame,type){
     if(type==='pip'){
       var permissions=(frame.getAttribute('allow')||'').split(';').map(function(value){return value.trim()}).filter(function(value){return value&&!/^microphone(?:\s|$)/i.test(value)});
-      permissions.push('microphone '+origin);
+      permissions=permissions.filter(function(value){return !/^screen-wake-lock(?:\s|$)/i.test(value)});
+      permissions.push('microphone '+origin,'screen-wake-lock '+origin);
       var allow=permissions.join('; ');if(frame.getAttribute('allow')!==allow){
         frame.setAttribute('allow',allow);
         // Inherited permissions are fixed when the child document navigates.

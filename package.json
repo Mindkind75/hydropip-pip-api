@@ -21,7 +21,7 @@
     "qa:growth": "node server/growth-report-test.js && node server/growth-browser-tracking-test.js",
     "qa:affiliate": "node server/affiliate-link-test.js",
     "qa:ai-monitor": "node server/pip-monitor-test.js && node server/pip-monitor-sdk-test.js",
-    "qa:all": "npm run qa:ai-monitor && npm run smoke && npm run test:security && npm run qa:site && npm run qa:seo && npm run qa:conversions && npm run qa:affiliate && npm run qa:pip && npm run qa:launch && npm run qa:daily && npm run qa:daily-sdk && npm run qa:cleanup && npm run qa:cleanup-sdk && npm run qa:reliability && npm run qa:answer-cleanup && npm run qa:pests && npm run qa:notebook && npm run qa:journal && npm run qa:guide && npm run qa:towers && npm run qa:choice && npm run qa:seed-save && npm run qa:field && npm run qa:voice",
+    "qa:all": "npm run qa:ai-monitor && npm run smoke && npm run test:security && npm run qa:site && npm run qa:seo && npm run qa:conversions && npm run qa:affiliate && npm run qa:pip && npm run qa:launch && npm run qa:daily && npm run qa:daily-sdk && npm run qa:cleanup && npm run qa:cleanup-sdk && npm run qa:reliability && npm run qa:answer-cleanup && npm run qa:pests && npm run qa:notebook && npm run qa:journal && npm run qa:guide && npm run qa:towers && npm run qa:choice && npm run qa:seed-save && npm run qa:field && npm run qa:voice && npm run qa:tower-reset",
     "qa:notebook": "node server/notebook-organization-test.js",
     "qa:notebook-ui": "node server/notebook-organization-test.js --ui",
     "qa:pests": "node server/seasonal-pest-test.js",
@@ -64,7 +64,8 @@
     "qa:choice-ui": "node server/notebook-choice-test.js --ui",
     "qa:seed-save": "node server/seed-save-test.js",
     "qa:deletion-ui": "node server/seed-save-test.js --ui --deletion",
-    "qa:seed-save-ui": "node server/seed-save-test.js --ui"
+    "qa:seed-save-ui": "node server/seed-save-test.js --ui",
+    "qa:tower-reset": "node server/tower-reset-test.js"
   },
   "overrides": {
     "qs": "6.16.0"

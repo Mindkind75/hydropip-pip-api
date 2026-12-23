@@ -90,6 +90,41 @@ export const confirmFieldPlanting=args=>transaction(args,state=>{
  return plantTowerState({...args,positions,date:review.input.date},state);
 });
 
+function towerResetProposal(state,args){
+ const shape=towerShape(state.project.systemProfile),keep=args.keep;
+ if(!shape||!keep||!integer(keep.tower,1,shape.towers)||!integer(keep.level,1,shape.levels)||!integer(keep.count,1,shape.pots)||!String(keep.crop||'').trim())fail('Specify which tower, level, crop and how many plants to keep.');
+ if(state.seeds.some(s=>active(s)&&!s.towerPositions?.length))fail('Some planted crops have no tower location saved. Locate those plants before clearing the towers.');
+ const owners=occupied(state,shape),stem=s=>String(s).trim().toLowerCase().replace(/s$/,'');
+ let retained=[...owners].filter(([i,c])=>{const p=coords(i,shape);return p.tower===Number(keep.tower)&&p.level===Number(keep.level)&&stem(c.crop).includes(stem(keep.crop));}).map(([i])=>i);
+ if(keep.pots!==undefined){if(!Array.isArray(keep.pots)||keep.pots.length!==Number(keep.count)||new Set(keep.pots.map(s=>String(s).toUpperCase())).size!==keep.pots.length)fail('Choose distinct pot letters to keep.');const wanted=keep.pots.map(s=>String(s).toUpperCase());if(wanted.some(s=>!/^[A-H]$/.test(s)||s.charCodeAt(0)-65>=shape.pots))fail('Choose existing pot letters on this level.');retained=retained.filter(i=>wanted.includes(coords(i,shape).face));}
+ if(retained.length!==Number(keep.count))fail(`I need the exact ${keep.count} ${keep.crop} pots on tower ${keep.tower}, level ${keep.level}. Which pot letters contain those plants?`);
+ const query=stem(args.crop),packets=state.seeds.filter(s=>(s.plantingLocation||'seed_vault')==='seed_vault'&&(args.seedId?s.id===args.seedId:[s.crop,[s.crop,s.variety].filter(Boolean).join(' ')].some(v=>stem(v)===query)));
+ if(packets.length!==1)fail(packets.length?'Which variety should replace the cleared plants? There is more than one matching seed in your notebook.':'Which saved seed variety should replace the cleared plants?');
+ if(!['direct_sow','transplant'].includes(args.method))fail('Are you planting seeds or transplanting seedlings?');
+ const date=args.date||today(args.timezone||'UTC');if(!validDay(date)||date>today(args.timezone||'UTC'))fail('Use the actual planting date, today or earlier.');
+ const seed=packets[0],crop=[seed.crop,seed.variety].filter(Boolean).join(' '),removed=[...owners.keys()].filter(i=>!retained.includes(i)).length;
+ const input={crop:seed.crop,seedId:seed.id,method:args.method,date,timezone:args.timezone||'UTC',keep:{tower:Number(keep.tower),level:Number(keep.level),crop:keep.crop,count:Number(keep.count),pots:retained.map(i=>coords(i,shape).face)},baseRevision:state.plan?.revision||0,fingerprint:fingerprint(state)};
+ const quantity=shape.capacity-retained.length;
+ const readback=`${state.project.title}. Clear all ${shape.towers} towers except the ${retained.length} ${keep.crop} plants in tower ${keep.tower}, level ${keep.level}, pots ${input.keep.pots.join(' and ')}. Keep those plants unchanged. Mark ${removed} other planted pots as removed. Record ${quantity} ${crop} ${args.method==='direct_sow'?'seeds, one per remaining pot':'seedlings in the remaining pots'}. Planting date ${date===today(input.timezone)?'today':date}.`;
+ return {kind:'tower_reset',grow:state.project.title,projectId:state.project.id,shape,input,quantity,crop,keptPositions:retained,removedCount:removed,readback,rows:[{label:'Clear and replant towers',before:removed+' other planted pots',after:readback}]};
+}
+export const previewTowerReset=args=>transaction(args,state=>({value:{review:towerResetProposal(state,args)}}));
+export const confirmTowerReset=args=>transaction(args,state=>{
+ if(!args.operationId||!/^[-\w]{8,100}$/.test(args.operationId))fail('A planting operation identifier is required.');
+ if(state.plan?.receipts?.[args.operationId])return {value:makeView(state)};
+ checkVersion(state,args);if(args.confirm!==true||args.resetConfirmed!==true||args.conditionsConfirmed!==true)fail('Confirm clearing the other plants, preserving the listed pots and completing this planting.');
+ const review=towerResetProposal(state,args),keep=new Set(review.keptPositions),updates=[],now=new Date().toISOString();
+ for(const crop of [...state.seeds].filter(active)){
+  const retained=crop.towerPositions.filter(i=>keep.has(i)),removed=crop.towerPositions.filter(i=>!keep.has(i));if(!removed.length)continue;
+  const changed=normalizeSeed({...crop,id:retained.length?'seed_'+randomUUID():crop.id,towerPositions:removed,plantsPlanted:removed.length,seedsSown:crop.seedsSown===crop.towerPositions.length?removed.length:crop.seedsSown,status:'finished',updatedAt:now});
+  if(retained.length){const saved=normalizeSeed({...crop,towerPositions:retained,plantsPlanted:retained.length,seedsSown:crop.seedsSown===crop.towerPositions.length?retained.length:crop.seedsSown,updatedAt:now});state.seeds=state.seeds.map(s=>s.id===crop.id?saved:s);updates.push(saved);state.seeds.push(changed);}else state.seeds=state.seeds.map(s=>s.id===crop.id?changed:s);updates.push(changed);
+ }
+ manualPlan(state);const packet=state.seeds.find(s=>s.id===review.input.seedId);const positions=[];
+ for(const slot of state.plan.slots){if(keep.has(slot.index))continue;clearSlot(slot);Object.assign(slot,{status:'plant_now',seedId:packet.id,crop:packet.crop,variety:packet.variety,manual:true,needsReview:false});positions.push(slot.index);}
+ // The external fingerprint was checked before this transaction's removals.
+ const result=plantTowerState({...args,positions,date:review.input.date,fingerprint:fingerprint(state)},state);result.seeds=[...updates,...result.seeds];return result;
+});
+
 export const finishTowerCrop=args=>transaction(args,state=>{checkVersion(state,args);if(args.confirm!==true)fail('Confirm the crop has been removed before releasing its positions.');const crop=state.seeds.find(s=>s.id===args.cropId&&active(s));if(!crop)fail('Current mapped crop not found.',404);const saved=normalizeSeed({...crop,status:'finished',updatedAt:new Date().toISOString()});state.seeds=state.seeds.map(s=>s.id===crop.id?saved:s);if(state.plan){for(const slot of state.plan.slots)if(slot.cropId===crop.id)Object.assign(slot,{status:'available',cropId:null,crop:null,seedId:null,reason:'Crop removed. Rebuild the plan to reuse this space.'});state.plan.revision++;state.plan.sourceHash=fingerprint(state);}return {write:true,seeds:[saved],value:makeView(state)}});
 function freshPlan(state){if(state.plan&&(state.plan.profileHash!==hash(state.project.systemProfile)||state.plan.sourceHash!==fingerprint(state)))fail('Saved information changed. Review new suggestions before editing this plan.',409);}
 function clearSlot(slot){Object.assign(slot,{status:'available',crop:null,variety:null,cropId:null,seedId:null,spacing:null,reason:'Available; no crop assigned.'});}
