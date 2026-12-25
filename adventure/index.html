@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f0e5">
+  <title>Choose Your HydroPip Adventure</title>
+  <meta name="description" content="Play HydroPip Growing Adventure with Pip, or build and care for your own HydroPip towers at home.">
+  <link rel="canonical" href="https://hydropip-pip-api.onrender.com/adventure/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HydroPip">
+  <meta property="og:url" content="https://hydropip-pip-api.onrender.com/adventure/">
+  <meta property="og:title" content="Choose Your HydroPip Adventure">
+  <meta property="og:description" content="Play the game with Pip, or build and maintain a real HydroPip system at home.">
+  <meta property="og:image" content="https://hydropip-pip-api.onrender.com/game/hydropip-growing-adventure-cover-v1.png">
+  <meta property="og:image:alt" content="Pip with a basket of vegetables on the HydroPip farm">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./media/pip-icon.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./film.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="https://www.hydropip.com/" aria-label="HydroPip home">
+      <img src="./media/pip-icon.png" width="44" height="44" alt="">
+      <span>HydroPip</span>
+    </a>
+  </header>
+
+  <main class="landing">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Choose your <em>adventure.</em></h1>
+      <p>Grow a farm with Pip, or bring the adventure home with a HydroPip system of your own.</p>
+    </section>
+
+    <section class="choices" aria-label="Choose an adventure">
+      <article class="choice choice-game">
+        <img class="choice-photo" src="./media/play.webp" alt="Pip beside the chicken coop and a row of planted towers in the game" width="720" height="446" decoding="async">
+        <div class="choice-content">
+          <h2>Play the game</h2>
+          <p>Plant in towers, collect eggs, and sell your harvest at Pip’s Veg Stand.</p>
+          <a class="action action-play" href="https://www.hydropip.com/play-pip">Play HydroPip <span aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+
+      <article class="choice choice-build">
+        <img class="choice-photo" src="./media/build.webp" alt="HydroPip towers growing leafy greens beside a backyard garden building" width="720" height="405" decoding="async">
+        <div class="choice-content">
+          <h2>Build &amp; maintain</h2>
+          <p>Assemble a real HydroPip system and care for your crops at home.</p>
+          <div class="choice-actions">
+            <a class="action action-build" href="https://hydropip-pip-api.onrender.com/field-guide#quick-start">Build a system <span aria-hidden="true">↗</span></a>
+            <a class="care-link" href="https://hydropip-pip-api.onrender.com/field-guide#care">Care guide <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="film" aria-label="HydroPip commercial">
+      <div class="film-frame">
+        <video id="commercial" controls playsinline preload="none" poster="./media/commercial-poster.webp" width="1120" height="630" aria-label="HydroPip Growing Adventure commercial">
+          <source src="./media/hydropip-commercial.mp4" type="video/mp4">
+          <track kind="captions" src="./media/english.vtt" srclang="en" label="English">
+          <a href="./media/hydropip-commercial.mp4">Watch the HydroPip commercial</a>
+        </video>
+        <button type="button" class="film-play" aria-controls="commercial" hidden>
+          <span class="play-mark" aria-hidden="true"></span>
+          <span class="play-copy">Watch the commercial <small>43 seconds</small></span>
+        </button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
