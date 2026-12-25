@@ -29,8 +29,8 @@
 <meta name="twitter:description" content="Grow seedlings in HydroPip towers, transplant them into garden beds, and serve your neighbors. Build your homestead with Pip.">
 <meta name="twitter:image" content="https://hydropip-pip-api.onrender.com/game/hydropip-growing-adventure-cover-v1.png">
 <meta name="twitter:image:alt" content="Pip harvests fresh vegetables on his lush HydroPip homestead beneath the Growing Adventure game title.">
-  <script type="module" crossorigin src="./assets/campaign-D7TkU9lK.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/campaign-DY1jX0jJ.css">
+  <script type="module" crossorigin src="./assets/campaign-DcpfnoS4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/campaign-dmOd4Wgx.css">
 </head>
 <body>
 <main class="campaign-app">
@@ -137,13 +137,14 @@
 
     <div id="campaignMessage" class="campaign-message" role="status" aria-live="polite">The homestead is ready.</div>
 
-    <div class="camera-tools" aria-label="Camera controls">
-      <button id="fullscreenButton" type="button" aria-label="Full screen options" title="Full screen">&#9974;</button>
-      <button id="fallsView" type="button" aria-pressed="false" aria-label="View Cedar Falls" title="View Cedar Falls">&#8776;</button>
-      <button id="adventureMap" type="button" aria-label="Open adventure map" title="Adventure map" aria-haspopup="dialog" aria-controls="adventureDialog">&#9873;</button>
-      <button id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">&#8722;</button>
-      <button id="recenter" type="button" aria-label="Recenter camera on Pip" title="Recenter on Pip">&#9678;</button>
-      <button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">&#43;</button>
+    <button id="cameraMenuButton" class="camera-menu-button" type="button" aria-label="Camera controls" aria-expanded="false" aria-controls="cameraTools">View</button>
+    <div id="cameraTools" class="camera-tools" role="group" aria-label="Camera controls">
+      <button id="fullscreenButton" type="button" aria-label="Full screen options" title="Full screen"><span aria-hidden="true">&#9974;</span><span class="camera-tool-label">Full screen</span></button>
+      <button id="fallsView" type="button" aria-pressed="false" aria-label="View Cedar Falls" title="View Cedar Falls"><span aria-hidden="true">&#8776;</span><span class="camera-tool-label">Cedar Falls</span></button>
+      <button id="adventureMap" type="button" aria-label="Open adventure map" title="Adventure map" aria-haspopup="dialog" aria-controls="adventureDialog"><span aria-hidden="true">&#9873;</span><span class="camera-tool-label">Adventure map</span></button>
+      <button id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out"><span aria-hidden="true">&#8722;</span><span class="camera-tool-label">Zoom out</span></button>
+      <button id="recenter" type="button" aria-label="Recenter camera on Pip" title="Recenter on Pip"><span aria-hidden="true">&#9678;</span><span class="camera-tool-label">Recenter on Pip</span></button>
+      <button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in"><span aria-hidden="true">&#43;</span><span class="camera-tool-label">Zoom in</span></button>
     </div>
 
     <dialog id="adventureDialog" class="adventure-dialog" aria-labelledby="adventureTitle">
