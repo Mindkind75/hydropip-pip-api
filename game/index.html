@@ -29,8 +29,8 @@
 <meta name="twitter:description" content="Grow seedlings in HydroPip towers, transplant them into garden beds, and serve your neighbors. Build your homestead with Pip.">
 <meta name="twitter:image" content="https://hydropip-pip-api.onrender.com/game/hydropip-growing-adventure-cover-v1.png">
 <meta name="twitter:image:alt" content="Pip harvests fresh vegetables on his lush HydroPip homestead beneath the Growing Adventure game title.">
-  <script type="module" crossorigin src="./assets/campaign-B5-4TDpW.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/campaign-D6EfcsBq.css">
+  <script type="module" crossorigin src="./assets/campaign-COYt9H3H.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/campaign-CRuIwQth.css">
 </head>
 <body>
 <main class="campaign-app">
@@ -96,6 +96,11 @@
       </header>
       <p id="interactionSummary"></p>
       <p id="adventureHint" hidden></p>
+      <details id="harvestPlan" hidden>
+        <summary>Who could use this?</summary>
+        <div id="harvestUses"></div>
+        <button type="button" id="keepHarvest">Keep for later · Harvest Rack</button>
+      </details>
       <div id="interactionContent" class="interaction-content"></div>
       <details id="systemFieldNotes" class="system-notes equipment-field-notes" hidden>
         <summary>Field notes</summary>
@@ -149,6 +154,13 @@
       <button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in"><span aria-hidden="true">&#43;</span><span class="camera-tool-label">Zoom in</span></button>
     </div>
 
+    <dialog id="spendDialog" class="adventure-dialog" aria-labelledby="spendTitle" aria-describedby="spendReason">
+      <h3 id="spendTitle">Save it for your goal?</h3>
+      <p id="spendReason"></p>
+      <form method="dialog" class="map-actions">
+        <button value="keep" autofocus>Keep it</button><button value="continue">Continue</button>
+      </form>
+    </dialog>
     <dialog id="adventureDialog" class="adventure-dialog" aria-labelledby="adventureTitle">
       <header>
         <h2 id="adventureTitle">Adventure map</h2>
@@ -157,7 +169,7 @@
       <div class="adventure-layout">
         <div class="adventure-map-view">
           <canvas width="660" height="430" aria-hidden="true"></canvas>
-          <p class="map-legend"><span><i></i> Pip</span><span id="nextLegend" hidden><i></i> Next step</span><span>Dashed trails are locked</span></p>
+          <p class="map-legend"><span><i></i> Pip</span><span id="destinationLegend"></span><span id="nextLegend" hidden><i></i> <b></b></span><span>Dashed trails are locked</span></p>
           <section id="mapGoal" class="map-goal" aria-label="Adventure tracker">
             <small>Adventure tracker</small>
             <strong></strong>
@@ -166,7 +178,6 @@
           </section>
         </div>
         <div class="adventure-destinations">
-          <div id="adventureStops" role="group" aria-label="Places to visit"></div>
           <section class="map-stop" aria-labelledby="mapStopTitle">
             <h3 id="mapStopTitle"></h3>
             <p id="mapStopDescription"></p>
@@ -176,6 +187,7 @@
               <button type="button" id="mapTrack" aria-pressed="false">Track this stop</button>
             </div>
           </section>
+          <div id="adventureStops" role="group" aria-label="Places to visit"></div>
         </div>
       </div>
     </dialog>
