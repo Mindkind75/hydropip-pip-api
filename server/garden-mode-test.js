@@ -396,5 +396,7 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
  console.log('PASS Tap a pot, filter, search, add to Vault, crop tree, repeat, spacing guard, undo, record and restore without disturbing another tower');
  assert.deepEqual(errors,[]);
  console.log('PASS Tower, level and pot edits, tab recovery, pest and equipment notes, journal and phone layouts. Screenshots in '+images);
+ const {checkGardenWake}=await import('./garden-wake-test.js');
+ await checkGardenWake(browser,images);
 
 }

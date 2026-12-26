@@ -42,6 +42,14 @@ dialog.gm::backdrop{background:#12291fd1}
 .gm header img{object-fit:contain;flex-shrink:0}
 .gm header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
 .gm header strong{font-size:18px;letter-spacing:-.55px}
+.gm header button.gm-awake{flex-shrink:0;gap:6px;border:0;min-height:44px;padding:5px 6px;background:transparent;font-size:13px;color:var(--ink)}
+.gm header .gm-awake i{display:block;width:32px;height:20px;padding:3px;background:#77857d;border-radius:14px}
+.gm header .gm-awake i:after{content:"";display:block;background:white;width:14px;height:14px;border-radius:50%}
+.gm header .gm-awake[data-state=active] i{background:var(--pine)}
+.gm header .gm-awake[data-state=active] i:after{transform:translateX(12px)}
+.gm header .gm-awake:is([data-state=unsupported],[data-state=paused]){color:#87480d;opacity:1}
+.gm header .gm-awake:is([data-state=unsupported],[data-state=paused]) i{display:none}
+@media(max-width:390px){.gm header img{display:none}.gm header strong{font-size:16px}.gm header small{max-width:40vw}}
 .gm .gm-screen{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;flex:1;scroll-padding:64px 0 80px}
 .gm .gm-screen>*{flex-shrink:0}
 .gm .gm-nav,.gm footer{position:sticky;z-index:2}

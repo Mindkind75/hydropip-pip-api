@@ -6,6 +6,14 @@
 
 On phones, choose **Garden mode** below the grow selector. On desktop, open it from **My Crops**. The complete planner remains available on either device.
 
+### Keep the screen awake
+
+The **Awake** switch starts on when you open Garden mode. Turn it off to use the phone’s usual screen timeout. Your choice stays with the grow in this tab. Closing Garden mode or switching away releases the display. Returning to the tab requests it again if enabled.
+
+A green switch confirms the browser granted the request. **Keep awake** lets you retry if the device declined it. **Auto-lock** means the browser cannot keep the screen on. Power-saving settings can interrupt this feature. Keeping the display lit uses more battery.
+
+The Wix parent handles the request from the visible Pip frame. Only the expected origins and frame can start or renew a request. If the frame disappears without sending a stop message, the host releases the lock when the frame is removed or after 45 seconds without renewal. Standalone pages request directly from their browser.
+
 ### Choose seeds at the pot
 
 Tap an open **+**. Expand a crop to see its varieties, or search by crop, variety or source. Use **On hand** for positive packet counts and **Fits here** for measured spacing. Sort by crop, variety, newest addition or smallest spacing. A fit check covers spacing only. Check timing and light separately.

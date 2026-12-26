@@ -12,11 +12,94 @@ const plant=c=>`<svg class="gm-plant" viewBox="0 0 50 50" aria-hidden="true"><us
 const icon='<img width="33" height="33" src="/assets/branding/pip-head-transparent.webp" alt="">';
 const stages=['Keep','Plant','Review'];
 
+// A visitor's phone settings never change. Hold only while the dialog is
+// visible, and discard any request that resolves after close or a tab switch.
+function gardenScreen(button,persist){
+ const trusted=['https://www.hydropip.com','https://hydropip.com'];
+ let host=null;
+ if(window.parent!==window){
+  let referrer='';
+  try{referrer=new URL(document.referrer).origin;}catch{}
+  if(trusted.includes(referrer))host=referrer;
+  else if(!referrer&&location.origin==='https://hydropip-pip-api.onrender.com')host=trusted[0];
+ }
+ let opened=false,enabled=true,away=false,owner=null;
+ function show(state){
+  const label={active:'Screen stays awake. Tap to allow sleep.',off:'Keep screen awake',
+   waiting:'Requesting screen wake lock',paused:'Screen may sleep. Tap to retry.',
+   unsupported:'Screen wake lock is unavailable in this browser.'}[state];
+  button.dataset.state=state;
+  button.title=label;
+  button.setAttribute('aria-label',label);
+  button.setAttribute('aria-pressed',String(state==='active'));
+  button.disabled=state==='unsupported';
+  button.querySelector('span').textContent=state==='paused'?'Keep awake':state==='unsupported'?'Auto-lock':state==='waiting'?'Wait…':'Awake';
+ }
+ const post=(id,action)=>window.parent.postMessage({type:'HYDROPIP_GARDEN_WAKE',id,action},host);
+ function stop(state='off'){
+  const old=owner;
+  owner=null;
+  if(old){
+   clearTimeout(old.timer);clearInterval(old.pulse);
+   if(old.remote)post(old.id,'stop');
+   if(old.lock&&!old.lock.released)old.lock.release().catch(()=>{});
+  }
+  show(state);
+ }
+ function waitForHost(current,ms){
+  clearTimeout(current.timer);
+  current.timer=setTimeout(()=>{if(current===owner)stop('paused');},ms);
+ }
+ async function start(){
+  if(!opened||!enabled||away||document.hidden||owner)return;
+  const current=owner={id:crypto.randomUUID(),remote:Boolean(host)};
+  show('waiting');
+  if(host){
+   waitForHost(current,7000);
+   post(current.id,'start');
+   return;
+  }
+  if(!navigator.wakeLock){stop('unsupported');return;}
+  try{
+   const lock=await navigator.wakeLock.request('screen');
+   if(current!==owner||document.hidden||lock.released){
+    if(current===owner)stop('paused');
+    await lock.release();return;
+   }
+   current.lock=lock;
+   lock.addEventListener('release',()=>{if(current===owner)stop('paused');},{once:true});
+   show('active');
+  }catch{if(current===owner)stop('paused');}
+ }
+ if(host)window.addEventListener('message',event=>{
+  const data=event.data,current=owner;
+  if(!current||event.origin!==host||event.source!==window.parent||
+     data?.type!=='HYDROPIP_GARDEN_WAKE_STATUS'||data.id!==current.id)return;
+  if(data.status!=='active'){stop(data.status==='unsupported'?'unsupported':'paused');return;}
+  show('active');
+  waitForHost(current,42000);
+  current.pulse??=setInterval(()=>{if(current===owner)post(current.id,'renew');},18000);
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else void start();});
+ window.addEventListener('pagehide',()=>{away=true;stop();});
+ window.addEventListener('pageshow',()=>{away=false;void start();});
+ button.onclick=()=>{
+  if(!opened)return;
+  enabled=!owner;
+  persist(enabled);
+  if(enabled)void start();else stop();
+ };
+ return {
+  enter(preference){opened=true;enabled=preference!==false;show('off');void start();},
+  leave(){opened=false;stop();}
+ };
+}
+
 export function initGardenMode({request,context,refresh,navigate}){
  const dialog=document.createElement('dialog');
  dialog.className='gm';dialog.setAttribute('aria-label','Garden mode');
  dialog.innerHTML=`<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>${symbols}</defs></svg>
-   <header>${icon}<div><strong>Garden mode</strong><small></small></div>${button('close','Close','link')}</header>
+   <header>${icon}<div><strong>Garden mode</strong><small></small></div><button type="button" class="gm-awake"><span>Awake</span><i aria-hidden="true"></i></button>${button('close','Close','link')}</header>
    <div class="gm-screen"></div><div class="gm-message" role="status" aria-live="polite"></div>`;
  document.body.append(dialog);
  const screen=dialog.querySelector('.gm-screen'),message=dialog.querySelector('.gm-message');
@@ -36,7 +119,7 @@ export function initGardenMode({request,context,refresh,navigate}){
  const key=kind=>'hydropip:gardenDraft:'+JSON.stringify([scope.member,scope.project,kind]);
  const load=kind=>{try{return JSON.parse(sessionStorage.getItem(key(kind)));}catch{return null;}};
  function store(kind,value){
-  try{if(value)sessionStorage.setItem(key(kind),JSON.stringify(value));else sessionStorage.removeItem(key(kind));}
+  try{if(value!=null)sessionStorage.setItem(key(kind),JSON.stringify(value));else sessionStorage.removeItem(key(kind));}
   catch{storageOK=false;}
  }
  const shared=()=>view.plan?.turnoverDrafts?.[tower];
@@ -47,8 +130,11 @@ export function initGardenMode({request,context,refresh,navigate}){
  const redraw=()=>{board=gardenBoard(measuredView(view,draft.measurements),tower,draft.remove,draft.add);};
  const notify=text=>{message.textContent=text||'';};
  const defaultNote=()=>({id:crypto.randomUUID(),type:'Plant',detail:'',where:'',condition:''});
+ const wake=gardenScreen(lookup('.gm-awake'),enabled=>store('screenAwake',enabled));
+ dialog.addEventListener('close',()=>{if(!dialog.open)wake.leave();});
  function close(){
   if(busy)return;
+  wake.leave();
   generation++;picker=null;lastSeed=null;scope=null;view=null;notes=null;note=null;board=null;draft=null;receipt=null;undo=null;
   screen.inert=false;dialog.close();screen.replaceChildren();notify('');lookup('header small').textContent='';
  }
@@ -73,6 +159,7 @@ export function initGardenMode({request,context,refresh,navigate}){
   if(!scope){document.querySelector('#proWorkspaceStatus').textContent='Choose a grow notebook first.';return;}
   const started=++generation;
   lookup('header small').textContent=scope.title;dialog.showModal();notify('Opening your garden…');
+  wake.enter(load('screenAwake'));
   try{
    const result=await request(base()+'/tower-plan');
    if(started!==generation||!same())return;

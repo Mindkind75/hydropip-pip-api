@@ -7,6 +7,64 @@
   var heights=new WeakMap();
   function set(node,key,value){if(node&&node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value,'important')}
   function kind(frame){try{var url=new URL(frame.src);if(url.origin!==origin)return null;if(url.pathname==='/home.html'&&location.pathname==='/')return 'home';if(url.pathname==='/pip.html'&&/^\/pip\/?$/.test(location.pathname))return 'pip'}catch(error){}return null}
+  // Wix can finish loading the notebook before its iframe permissions apply.
+  // Keep one display lock for the currently visible Pip frame only.
+  var gardenWake=null;
+  function wakeStatus(owner,status){
+    owner.source.postMessage({type:'HYDROPIP_GARDEN_WAKE_STATUS',id:owner.id,status:status},origin);
+  }
+  function endWake(){
+    var owner=gardenWake;
+    if(!owner)return;
+    gardenWake=null;
+    clearTimeout(owner.timeout);
+    if(owner.lock)owner.lock.release().catch(function(){});
+  }
+  function validGarden(owner){
+    return !document.hidden&&owner.frame.isConnected&&kind(owner.frame)==='pip'&&
+      owner.frame.src===owner.url&&owner.source===owner.frame.contentWindow&&owner.frame.getClientRects().length>0;
+  }
+  function renewWake(owner){
+    clearTimeout(owner.timeout);
+    // A crashed or replaced frame cannot keep the screen on indefinitely.
+    owner.timeout=setTimeout(function(){if(gardenWake===owner)endWake()},45000);
+  }
+  window.addEventListener('message',async function(event){
+    var data=event.data;
+    if(event.origin!==origin||!data||data.type!=='HYDROPIP_GARDEN_WAKE'||
+       typeof data.id!=='string'||!/^[-a-zA-Z0-9]{8,80}$/.test(data.id))return;
+    var owner=gardenWake;
+    if(data.action==='stop'||data.action==='renew'){
+      if(!owner||owner.source!==event.source||owner.id!==data.id)return;
+      if(data.action==='stop'||!validGarden(owner))endWake();
+      else {renewWake(owner);if(owner.lock&&!owner.lock.released)wakeStatus(owner,'active')}
+      return;
+    }
+    if(data.action!=='start')return;
+    var frame=Array.from(document.querySelectorAll('iframe')).find(function(f){
+      return f.contentWindow===event.source&&kind(f)==='pip';
+    });
+    if(!frame)return;
+    owner={frame:frame,url:frame.src,source:event.source,id:data.id};
+    if(!validGarden(owner))return;
+    endWake();
+    if(!navigator.wakeLock){wakeStatus(owner,'unsupported');return}
+    gardenWake=owner;renewWake(owner);
+    try{
+      var lock=await navigator.wakeLock.request('screen');
+      if(gardenWake!==owner||!validGarden(owner)||lock.released){
+        if(gardenWake===owner){endWake();wakeStatus(owner,'paused')}
+        await lock.release();return;
+      }
+      owner.lock=lock;
+      lock.addEventListener('release',function(){
+        if(gardenWake===owner){owner.lock=null;endWake();wakeStatus(owner,'paused')}
+      },{once:true});
+      wakeStatus(owner,'active');
+    }catch(error){if(gardenWake===owner){endWake();wakeStatus(owner,'paused')}}
+  });
+  document.addEventListener('visibilitychange',function(){if(document.hidden)endWake()});
+  window.addEventListener('pagehide',endWake);
   function fit(frame,type){
     if(type==='pip'){
       var permissions=(frame.getAttribute('allow')||'').split(';').map(function(value){return value.trim()}).filter(function(value){return value&&!/^microphone(?:\s|$)/i.test(value)});
@@ -39,7 +97,7 @@
       ['#comp-msamze6g','#comp-msamze6g_r_comp-kbgakgyt'].forEach(function(selector){var footer=document.querySelector(selector);set(footer,'display','none');set(footer,'height','0px');set(footer,'min-height','0px')});
     }
   }
-  function apply(){pending=false;document.querySelectorAll('iframe').forEach(function(frame){var type=kind(frame);if(type)fit(frame,type)})}
+  function apply(){pending=false;if(gardenWake&&!validGarden(gardenWake))endWake();document.querySelectorAll('iframe').forEach(function(frame){var type=kind(frame);if(type)fit(frame,type)})}
   function schedule(){if(!pending){pending=true;requestAnimationFrame(apply)}}
   window.addEventListener('message',function(event){
     if(event.origin!==origin||!event.data||event.data.type!=='HYDROPIP_EMBED_HEIGHT')return;
