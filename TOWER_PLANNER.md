@@ -12,6 +12,8 @@ Tap an open **+**. Expand a crop to see its varieties, or search by crop, variet
 
 Choose **Add new seed** to save a packet in Seed Vault and use it in that pot. Only the crop name is required. The packet count defaults to one. An existing crop, variety and source combination reuses that entry and leaves the packet count unchanged.
 
+Tap another open pot and choose **Repeat last seed** to use the last variety placed in this grow in the current tab. The picker shows the variety and checks clearance again. A known spacing conflict or an empty packet count disables the shortcut. Mixed automatic placements do not choose a new favorite for you.
+
 Tap a draft choice again to replace or remove it. The packet stays in Seed Vault when the choice is undone. Growing plants and reserved pots are protected. Tapping a level number or **Fill tower** uses the selection above the map for bulk planting.
 
 ### Turn over a tower

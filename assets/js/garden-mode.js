@@ -29,7 +29,7 @@ export function initGardenMode({request,context,refresh,navigate}){
  desk.type='button';desk.className='btn gm-desktop';desk.textContent='Garden mode';
  document.querySelector('.crop-actions').prepend(desk);
  let scope,view,tower,draft,step,panel,focused,brush,undo,date,board,mix,bright,note,notes,receipt,busy=false,generation=0;
- let storageOK=true,picker=null;
+ let storageOK=true,picker=null,lastSeed=null;
  const same=()=>scope&&scope.member===context()?.member&&scope.project===context()?.project;
  const base=()=>'/api/pip/projects/'+encodeURIComponent(scope.project);
  const version=()=>({baseRevision:view.plan?.revision||0,fingerprint:view.fingerprint});
@@ -49,7 +49,7 @@ export function initGardenMode({request,context,refresh,navigate}){
  const defaultNote=()=>({id:crypto.randomUUID(),type:'Plant',detail:'',where:'',condition:''});
  function close(){
   if(busy)return;
-  generation++;picker=null;scope=null;view=null;notes=null;note=null;board=null;draft=null;receipt=null;undo=null;
+  generation++;picker=null;lastSeed=null;scope=null;view=null;notes=null;note=null;board=null;draft=null;receipt=null;undo=null;
   screen.inert=false;dialog.close();screen.replaceChildren();notify('');lookup('header small').textContent='';
  }
  function loadTower(n){
@@ -76,7 +76,7 @@ export function initGardenMode({request,context,refresh,navigate}){
   try{
    const result=await request(base()+'/tower-plan');
    if(started!==generation||!same())return;
-   view=result;notes=null;
+   view=result;notes=null;lastSeed=load('repeatSeed');
    const saved=Number(Object.keys(view.plan?.turnoverDrafts||{})[0]);
    const last=load('last');
    let status='';
@@ -310,12 +310,27 @@ export function initGardenMode({request,context,refresh,navigate}){
   lookup('.gm-board').scrollLeft=left;
   lookup('[data-gm="pot:'+index+'"]').focus({preventScroll:true});
  }
+ function rememberSeed(id){
+  lastSeed=id;
+  store('repeatSeed',id);
+ }
+ function repeatMarkup(){
+  const {current,index,space}=picker;
+  const seed=space.seeds.get(lastSeed);
+  if(!seed||current)return '';
+  const conflict=space.conflict(index,seed.spacing);
+  const why=conflict!==undefined?'Too close to '+space.filled.get(conflict).crop:
+   seed.packsOnHand===0?'Out of stock':!seed.spacing||space.missing()?'Check spacing':'';
+  const variety=[name(seed),seed.record?.source].filter(Boolean).join(' · ');
+  return button('repeat',`${plant(seed)}<span>Repeat last seed<small>${esc(variety)}</small></span>${why?`<small>${esc(why)}</small>`:'<b aria-hidden="true">↻</b>'}`,'gm-repeat',conflict!==undefined||seed.packsOnHand===0);
+ }
  function showPicker(){
   const {index,current,sort,query}=picker;
   const selected=current&&board.seeds.get(current.seedId);
   screen.innerHTML=`<div class="gm-content gm-picker">
     <div class="gm-row"><div><small>Tower ${tower} · Pot ${board.label(index)}</small><h2 tabindex="-1">${current?'Change seed':'Choose a seed'}</h2></div>${button('newseed','+ Add new seed','soft')}</div>
     ${selected?`<div class="gm-row gm-staged"><span>${plant(selected)} ${esc(name(selected))}</span>${button('unpick','Remove','danger')}</div>`:''}
+    ${repeatMarkup()}
     <input type="search" data-input="findseed" aria-label="Search Seed Vault" value="${esc(query)}" placeholder="Search crop, variety or source" autocomplete="off">
     <div class="gm-line"><select aria-label="Filter seeds" data-input="seedfilter">${[['all','All seeds'],['stock','On hand'],['fit','Fits here']].map(([v,s])=>option(v,s,picker.filter)).join('')}</select>
     <select aria-label="Sort seeds" data-input="seedsort">${[['crop','Crop A–Z'],['variety','Variety A–Z'],['recent','Newest first'],['spacing','Smallest first']].map(([v,s])=>option(v,s,sort)).join('')}</select></div>
@@ -376,7 +391,7 @@ export function initGardenMode({request,context,refresh,navigate}){
     if(saved)leavePicker(saved+' Spacing conflict. Choose another pot.');
     else notify('That seed needs more room.');return;
    }
-   brush=id;
+   brush=id;rememberSeed(id);
   }
   if(id!==current?.seedId){
    edit(()=>{
@@ -443,7 +458,7 @@ export function initGardenMode({request,context,refresh,navigate}){
    if(board.conflict(i,seed.spacing)!==undefined)continue;
    picks.push({index:i,seedId:brush});board.filled.set(i,seed);
   }
-  if(picks.length)edit(()=>draft.add.push(...picks));
+  if(picks.length){edit(()=>draft.add.push(...picks));rememberSeed(brush);}
   render(picks.length?(missing?'Manual choice. Check spacing in the garden.':`${picks.length} added. Kept and reserved pots were skipped.`):'No open pots fit that selection.',true);
  }
  function toggle(indices,mode){
@@ -466,6 +481,7 @@ export function initGardenMode({request,context,refresh,navigate}){
   const result=fitMix(measuredView(view,measurements),tower,draft.remove,draft.add,mix,bright);
   if(result.error){notify(result.error);return;}
   edit(()=>{draft.measurements=measurements;draft.add.push(...result.placements);});
+  if(new Set(result.placements.map(a=>a.seedId)).size===1)rememberSeed(result.placements[0].seedId);
   const left=result.unplaced.map(x=>x.quantity+' '+name(x.seed)).join(', ');
   panel='';focused=null;mix=[];
   render(`${result.placements.length} pots added.${left?' No room for '+left+'.':''}`);
@@ -565,6 +581,7 @@ export function initGardenMode({request,context,refresh,navigate}){
   const [action,arg]=target.dataset.gm.split(':');
   switch(action){
    case 'cancelpick':leavePicker();break;
+   case 'repeat':if(lastSeed)chooseSeed(lastSeed);break;
    case 'pick':chooseSeed(arg);break;
    case 'unpick':chooseSeed(null);break;
    case 'newseed':newSeed();break;

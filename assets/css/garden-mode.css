@@ -112,6 +112,13 @@ dialog.gm::backdrop{background:#12291fd1}
 .gm .gm-picker .gm-line{display:grid;grid-template-columns:1fr 1fr}
 .gm .gm-picker select{font-size:16px;padding-left:8px}
 .gm .gm-picker .gm-staged{padding:8px 10px;border-radius:12px;background:#e4efdf;font-size:15px;font-weight:700}
+.gm button.gm-repeat{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;text-align:left;background:var(--pine);color:white;border:0;min-height:60px;padding:10px 13px;font-size:16px}
+.gm .gm-repeat small{display:block;color:#ecf8e9;font-size:14px;margin-top:3px}
+.gm .gm-repeat>small{max-width:92px;font-size:13px;text-align:right}
+.gm .gm-repeat b{font-size:24px}
+.gm .gm-repeat:disabled{background:#edf1e8;color:#465b4d;opacity:1}
+.gm .gm-repeat:disabled small{color:#48574b}
+.gm .gm-repeat:disabled>small{color:#87480d}
 .gm .gm-results{display:grid;gap:7px}
 .gm .gm-results>small{margin:2px 0}
 .gm button.gm-choice{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px;text-align:left;font-size:16px;min-height:64px}
