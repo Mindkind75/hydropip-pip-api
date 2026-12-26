@@ -1,5 +1,19 @@
 # Tower planning — visual level map
 
+## Garden mode
+
+On phones, choose **Garden mode** below the grow selector. On desktop, open it from **My Crops**. The complete planner remains available on either device.
+
+1. Choose a tower. Every mapped plant starts as **Keep**. Tap individual pots or level numbers to change them. When only a few plants are staying, choose **Clear tower** and tap those plants to keep them. Clearing here only changes the draft.
+2. Choose **Plant** for replacements, or go straight to **Review** to record removals alone. Place varieties by hand or choose **Fit seed mix** and enter plant counts for packets you have on hand.
+3. Check **Spacing**. The fit tool uses mature spacing, measured gaps, existing plants and reservations, then ranks spots by your growth habit and light choices. It tries wider plants first and reports any plants it could not fit. A striped pot provides clearance. Missing measurements can be entered for this draft. Verify conditions, planting dates, supports and variety suitability separately.
+4. Save a tower draft to continue on another device, or review the exact addresses and confirm the actual change. Recording finishes only selected plants and records new sowings or transplants together. It leaves packet counts alone. **Undo** can correct the last recorded change while the underlying records still match.
+5. Use **Quick note** for a plant, pest or equipment observation. Look in **Grow Journal** for the saved entry. These observations come from the grower.
+
+Shared drafts use the existing tower plan. Saving a draft requires a connection. If a second device has changed the plan, reload and review before recording. The notebook rejects a stale version. Retrying the same recorded request cannot plant a second copy.
+
+Run `npm run qa:garden-mode` for placement, persistence and record checks. Run `npm run qa:garden-mode-ui` with Playwright and Chromium available to include the phone, desktop and embedded views.
+
 ## Simple manual placement
 
 The everyday setup is Tower count and Levels per tower, shared by Profile and My Crops. Standard levels default to four pots, while existing custom counts are retained. Selecting a level lists all saved Seed Vault entries regardless of advice readiness or packet count. Saving a choice is a plan; recording planting remains explicit. Manual placement does not claim planting timing or mature-spacing suitability. The detailed eligibility requirements below apply only to optional automatic suggestions, not manual placement or locating existing crops.

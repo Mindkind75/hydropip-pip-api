@@ -21,7 +21,7 @@ function recommendation(seed,p,date){
   return r?.status==='recommended'?{decision:r.decision,bestSowDate:r.bestSowDate,reason:r.reason,source:'Seasonal zone estimate; confirm local conditions',method:r.method}:{decision:'check',reason:'No supported timing window. Add a reviewed planting window in Seed Vault.',source:'Timing not established'};
 }
 function eligibility(s,p,date){const timing=recommendation(s,p,date),issues=[];if(!(s.plantSpacingInches>0))issues.push('Add mature spacing from the packet or a crop reference in Seed Vault.');if(!s.towerFitReviewed)issues.push('Review this variety’s pot size, light, support and feeding fit in Seed Vault.');if(timing.decision==='check')issues.push(timing.reason);if(/tomato|pepper|cucumber|squash|melon|eggplant/i.test(s.crop)&&(!p.plantSupports||p.plantSupports==='none'))issues.push('This larger crop needs a support plan in Profile.');return {record:s,seedId:s.id,crop:s.crop,variety:s.variety,packsOnHand:s.packsOnHand,spacing:s.plantSpacingInches,timing,issues,eligible:!issues.length};}
-function makeView(state){const p=state.project.systemProfile,shape=towerShape(p),date=today(),unmapped=state.seeds.filter(active).filter(s=>!s.towerPositions?.length);return {profile:p,shape,missing:missing(p),fingerprint:fingerprint(state),plan:state.plan?Object.fromEntries(Object.entries(state.plan).filter(([k])=>k!=="undo")):null,undoId:state.plan?.undo?.id||null,existing:state.seeds.filter(active).map(s=>({id:s.id,crop:s.crop,variety:s.variety,positions:s.towerPositions||[],spacing:s.plantSpacingInches,status:s.status})),inventory:state.seeds.filter(s=>(s.plantingLocation||'seed_vault')==='seed_vault').map(s=>eligibility(s,p,date)),unmapped:unmapped.map(s=>({id:s.id,crop:s.crop,variety:s.variety,quantity:s.plantsPlanted||s.seedsSown||null})),stale:!!state.plan&&(state.plan.profileHash!==hash(p)||state.plan.sourceHash!==fingerprint(state)),today:date};}
+function makeView(state){const p=state.project.systemProfile,shape=towerShape(p),date=today(),unmapped=state.seeds.filter(active).filter(s=>!s.towerPositions?.length);return {profile:p,shape,missing:missing(p),fingerprint:fingerprint(state),plan:state.plan?Object.fromEntries(Object.entries(state.plan).filter(([k])=>k!=="undo")):null,undoId:state.plan?.undo?.id||null,existing:state.seeds.filter(active).map(s=>({id:s.id,crop:s.crop,variety:s.variety,positions:s.towerPositions||[],spacing:s.plantSpacingInches,status:s.status,sourceSeedId:s.sourceSeedId})),inventory:state.seeds.filter(s=>(s.plantingLocation||'seed_vault')==='seed_vault').map(s=>eligibility(s,p,date)),unmapped:unmapped.map(s=>({id:s.id,crop:s.crop,variety:s.variety,quantity:s.plantsPlanted||s.seedsSown||null})),stale:!!state.plan&&(state.plan.profileHash!==hash(p)||state.plan.sourceHash!==fingerprint(state)),today:date};}
 
 // Serialize plan mutations with the same grow lock used by reviewed actions.
 async function transaction(args,run){
@@ -31,7 +31,7 @@ async function transaction(args,run){
   const db=structuredClone(storage.read()),project=db.projects[args.projectId];if(!project||project.userId!==args.userId)fail('Grow not found.',404);const state={project,seeds:[...(db.seeds?.[args.projectId]||[])].sort((a,b)=>a.id.localeCompare(b.id)),plan:db.towerPlans?.[args.projectId]};const before=structuredClone(state),result=run(state);if(result.write){attachUndo(state,before,result);result.value=makeView(state);db.towerPlans||={};db.towerPlans[args.projectId]=state.plan;db.seeds||={};const map=new Map(state.seeds.filter(s=>!(result.deletedSeedIds||[]).includes(s.id)).map(s=>[s.id,s]));for(const s of result.seeds||[])map.set(s.id,s);db.seeds[args.projectId]=[...map.values()];storage.write(db)}return result.value;
 }
 function attachUndo(state,before,result){
-  if(result.undoing||!state.plan)return;
+  if(result.undoing||result.draftOnly||!state.plan)return;
   const changed=new Set((result.seeds||[]).map(s=>s.id));
   const previous=before.plan?structuredClone(before.plan):null;if(previous)delete previous.undo;
   state.plan.undo={id:randomUUID(),fingerprint:fingerprint(state),plan:previous,seeds:before.seeds.filter(s=>changed.has(s.id)),inserted:[...changed].filter(id=>!before.seeds.some(s=>s.id===id))};
@@ -163,14 +163,119 @@ export const updateTowerPositions=args=>transaction(args,state=>{
  if(args.action==='stage'&&!['sown','germinating','sprouted','growing','harvest_ready','harvesting'].includes(args.stage))fail('Choose a valid growth stage.');
  const indices=args.positions;if(!Array.isArray(indices)||!indices.length||new Set(indices).size!==indices.length||indices.some(i=>!Number.isInteger(i)))fail('Choose the planted pots to update.');
  const owners=occupied(state,state.plan.shape);if(indices.some(i=>!owners.has(i)))fail('A selected pot no longer contains a current plant.',409);
+ const updates=changeMappedPlants(state,owners,indices,args);
+ refreshClearance(state);state.plan.revision++;state.plan.sourceHash=fingerprint(state);return{write:true,seeds:updates,value:makeView(state)};
+});
+function changeMappedPlants(state,owners,indices,args){
  const updates=[],now=new Date().toISOString();
  for(const id of new Set(indices.map(i=>owners.get(i).id))){const crop=state.seeds.find(s=>s.id===id),chosen=crop.towerPositions.filter(i=>indices.includes(i)),rest=crop.towerPositions.filter(i=>!indices.includes(i));
- const perPot=crop.seedsSown===crop.towerPositions.length;
- const changed=normalizeSeed({...crop,id:rest.length?'seed_'+randomUUID():id,towerPositions:chosen,plantsPlanted:chosen.length,seedsSown:rest.length?(perPot?chosen.length:null):crop.seedsSown,status:args.action==='remove'?'finished':args.stage,updatedAt:now});
- if(rest.length){const retained=normalizeSeed({...crop,towerPositions:rest,plantsPlanted:rest.length,seedsSown:perPot?rest.length:crop.seedsSown,updatedAt:now});updates.push(retained);state.seeds=state.seeds.map(s=>s.id===id?retained:s);state.seeds.push(changed);}else state.seeds=state.seeds.map(s=>s.id===id?changed:s);
+ const perPot=crop.seedsSown===crop.towerPositions.length&&(!crop.seedsSprouted||crop.seedsSprouted===crop.seedsSown);
+ // Distribute sprout counts only when each pot is known to have one.
+ const sproutsPerPot=perPot&&crop.seedsSprouted===crop.seedsSown;
+ const changed=normalizeSeed({...crop,seedsSprouted:rest.length?(sproutsPerPot?chosen.length:null):crop.seedsSprouted,id:rest.length?'seed_'+randomUUID():id,towerPositions:chosen,plantsPlanted:chosen.length,seedsSown:rest.length?(perPot?chosen.length:null):crop.seedsSown,status:args.action==='remove'?'finished':args.stage,updatedAt:now});
+ if(rest.length){const retained=normalizeSeed({...crop,seedsSprouted:sproutsPerPot?rest.length:crop.seedsSprouted,towerPositions:rest,plantsPlanted:rest.length,seedsSown:perPot?rest.length:crop.seedsSown,updatedAt:now});updates.push(retained);state.seeds=state.seeds.map(s=>s.id===id?retained:s);state.seeds.push(changed);}else state.seeds=state.seeds.map(s=>s.id===id?changed:s);
  updates.push(changed);for(const slot of state.plan.slots.filter(s=>chosen.includes(s.index))){if(args.action==='remove')clearSlot(slot);else slot.cropId=changed.id;}
  }
- refreshClearance(state);state.plan.revision++;state.plan.sourceHash=fingerprint(state);return{write:true,seeds:updates,value:makeView(state)};
+ return updates;
+}
+
+// A field edit names exact positions. An omitted pot, including one on another
+// tower in the same crop record, must never be inferred to be a removal.
+function fieldTower(state,args){
+ const shape=towerShape(state.project.systemProfile);
+ if(!shape||!Number.isInteger(args.tower)||!integer(args.tower,1,shape.towers))fail('Choose a tower in this garden.');
+ return shape;
+}
+function turnoverChanges(state,args,shape){
+ const owners=occupied(state,shape),size=shape.levels*shape.pots,first=(args.tower-1)*size;
+ const inside=i=>Number.isInteger(i)&&i>=first&&i<first+size;
+ const {remove,add}=args;
+ if(!Array.isArray(remove)||!Array.isArray(add)||remove.length>size||add.length>size||
+    !remove.length&&!add.length)fail('Select the plants to remove or the pots you are planting.');
+ if(new Set(remove).size!==remove.length||remove.some(i=>!inside(i)||!owners.has(i)))fail('Select planted pots on this tower only.');
+ if(add.some(a=>!inside(a?.index))||new Set(add.map(a=>a.index)).size!==add.length)fail('Select distinct pots on this tower only.');
+ if(state.seeds.some(s=>active(s)&&!s.towerPositions?.length))fail('Place all unmapped tower crops in My Crops first.',409);
+ const packets=new Map(state.seeds.filter(s=>(s.plantingLocation||'seed_vault')==='seed_vault').map(s=>[s.id,s]));
+ const reserved=new Set(state.plan?.slots.filter(s=>['plant_now','plant_later'].includes(s.status)).map(s=>s.index));
+ for(const {index,seedId} of add){
+  if(!packets.has(seedId))fail('Choose a variety from this garden’s Seed Vault.');
+  if(owners.has(index)&&!remove.includes(index))fail('A plant you are keeping is in that pot.',409);
+  if(reserved.has(index))fail('That pot is reserved in My tower map. Review the saved plan first.',409);
+ }
+ if(add.length&&!['direct_sow','transplant'].includes(args.method))fail('Choose seeds or seedlings.');
+ return {owners,packets,changes:{remove,add:add.map(({index,seedId})=>({index,seedId})),method:add.length?args.method:'direct_sow'}};
+}
+
+// Shared drafts live beside the map, never in crop records. Ignore the date
+// until the grower confirms the actual work. Keep the last planting undo.
+export const saveTurnoverDraft=args=>transaction(args,state=>{
+ checkVersion(state,args);
+ const shape=fieldTower(state,args);
+ if(args.discard===true){
+  if(!state.plan?.turnoverDrafts?.[args.tower])fail('That draft is no longer saved.',409);
+  delete state.plan.turnoverDrafts[args.tower];
+ }else{
+  const {changes}=turnoverChanges(state,args,shape);
+  if(!state.plan)manualPlan(state);
+  state.plan.turnoverDrafts||={};
+  const measurements={};
+  const allowed=new Set(['levelSpacingInches','potSpacingInches','towerSpacingInches',...state.seeds.map(s=>s.id)]);
+  for(const [key,value] of Object.entries(args.measurements||{})){
+   if(!allowed.has(key)||!Number.isFinite(value)||value<1||value>(key==='towerSpacingInches'?240:120))fail('Check the spacing measurements.');
+   measurements[key]=value;
+  }
+  state.plan.turnoverDrafts[args.tower]={...changes,measurements,fingerprint:args.fingerprint,savedAt:new Date().toISOString()};
+ }
+ // A later draft edit must survive undoing the preceding planting. Bind it
+ // to its reviewed snapshot so it will be rechecked if records change.
+ if(state.plan.undo){
+  state.plan.undo.draftEdits||={};
+  state.plan.undo.draftEdits[args.tower]=state.plan.turnoverDrafts[args.tower]||null;
+ }
+ state.plan.revision++;
+ return {write:true,draftOnly:true};
+});
+
+export const confirmTurnover=args=>transaction(args,state=>{
+ const {operationId}=args;
+ if(typeof operationId!=='string'||!/^[-\w]{8,100}$/.test(operationId)||Object.hasOwn(Object.prototype,operationId))fail('A turnover identifier is required.');
+ const receipt=state.plan?.receipts?.[operationId];
+ const signature=hash([args.tower,args.remove,args.add,args.method,args.date,args.baseRevision,args.fingerprint]);
+ if(receipt){
+  if(receipt.turnover!==signature)fail('This save was already used for a different change.',409);
+  if(receipt.revision!==state.plan.revision)fail('This turnover was already processed and the map changed afterward. Check the latest records.',409);
+  return {value:makeView(state)};
+ }
+ checkVersion(state,args);
+ const shape=fieldTower(state,args);
+ const {owners,packets,changes:{remove,add}}=turnoverChanges(state,args,shape);
+ if(args.confirm!==true||(remove.length&&args.removalsConfirmed!==true)||(add.length&&args.conditionsConfirmed!==true))
+  fail('Confirm only the removals and planting you have completed.');
+ manualPlan(state);
+ delete state.plan.turnoverDrafts?.[args.tower];
+ const updates=changeMappedPlants(state,owners,remove,{action:'remove'});
+ if(add.length){
+  for(const {index,seedId} of add){
+   const seed=packets.get(seedId);
+   Object.assign(state.plan.slots[index],{status:'plant_now',seedId,crop:seed.crop,variety:seed.variety,manual:true,needsReview:false,spacing:seed.plantSpacingInches});
+  }
+  // The version above already guards this transaction's before-state.
+  state.plan.sourceHash=fingerprint(state);
+  const result=plantTowerState({...args,positions:add.map(a=>a.index),fingerprint:state.plan.sourceHash},state);
+  updates.push(...result.seeds);
+ }else{
+  state.plan.sourceHash=fingerprint(state);
+  state.plan.revision++;
+  state.plan.receipts[operationId]={at:new Date().toISOString(),recordIds:[]};
+ }
+ // A second tower can have a draft for the same work session. No pots on
+ // that tower moved. Recheck spacing against the new neighbors on open.
+ for(const pending of Object.values(state.plan.turnoverDrafts||{})){
+  if(pending.fingerprint===args.fingerprint)pending.fingerprint=state.plan.sourceHash;
+ }
+ Object.assign(state.plan.receipts[operationId],{turnover:signature,revision:state.plan.revision});
+ refreshClearance(state);
+ return {write:true,seeds:updates};
 });
 export const undoTowerAction=args=>transaction(args,state=>{
  checkVersion(state,args);const undo=state.plan?.undo;if(!undo||undo.id!==args.undoId||undo.fingerprint!==fingerprint(state))fail('Other records changed. Reload and review before making another correction.',409);
@@ -178,6 +283,11 @@ export const undoTowerAction=args=>transaction(args,state=>{
  const restored=new Map(undo.seeds.map(s=>[s.id,s]));state.seeds=state.seeds.filter(s=>!undo.inserted.includes(s.id)).map(s=>restored.get(s.id)||s);
  state.plan=previous||{...state.plan,slots:state.plan.slots.map(s=>({...s})),items:[],undo:null};
  if(!previous){const owners=occupied(state,state.plan.shape);for(const slot of state.plan.slots){clearSlot(slot);const c=owners.get(slot.index);if(c)Object.assign(slot,{status:'growing',cropId:c.id,crop:c.crop,variety:c.variety,spacing:c.plantSpacingInches,reason:'Saved planted crop'});}state.plan.sourceHash=fingerprint(state);state.plan.profileHash=hash(state.project.systemProfile);}
+ for(const [tower,draft] of Object.entries(undo.draftEdits||{})){
+  state.plan.turnoverDrafts||={};
+  if(draft)state.plan.turnoverDrafts[tower]=draft;
+  else delete state.plan.turnoverDrafts[tower];
+ }
  state.plan.revision=revision;state.plan.receipts={...previous?.receipts,...receipts};delete state.plan.undo;
  return{write:true,undoing:true,seeds:undo.seeds,deletedSeedIds:undo.inserted,value:makeView(state)};
 });

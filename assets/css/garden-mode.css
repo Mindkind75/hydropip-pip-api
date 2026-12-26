@@ -1,0 +1,130 @@
+/* A short path from the grow selector on phones, and My Crops on wider screens. */
+.gm-entry{display:none}
+.gm .gm-amount button{min-width:44px}
+.gm .gm-nav button{min-width:44px}
+@media(max-width:760px){
+ .garden-pip.pro-active:not(.notebook-chat-active) .workspace-navigation .gm-entry{display:flex;gap:8px;margin:0 2px 10px}
+ .gm-entry button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;border-radius:12px;border:1px solid #cde5ce88;background:transparent;color:white;font:700 15px/1.15 system-ui}
+ .gm-entry .start{background:#e1f1cf;color:#123f31}
+ .gm-entry img{object-fit:contain}
+ .garden-pip.pro-active .workspace-navigation:has(.gm-entry) .workspace-tools-label{display:none}
+ .garden-pip.pro-active .workspace-navigation .gm-entry button{min-width:0}
+ .garden-pip .crop-actions .gm-desktop{display:none}
+}
+body:has(.gm[open]){overflow:hidden}
+dialog.gm{
+ --ink:#173d34;--pine:#105340;--paper:#f6f8ef;--line:#ccdccc;--soft:#e3efdf;
+ --visible-height:min(100dvh,var(--embed-visible-bottom,100dvh));
+ --visible-width:min(100vw,var(--embed-visible-width,100vw));
+ position:fixed;inset:0 calc(100vw - var(--visible-width)) calc(100dvh - var(--visible-height)) 0;
+ margin:auto;max-width:none;max-height:none;width:min(940px,96vw,var(--visible-width));height:min(900px,95dvh,var(--visible-height));
+ background:var(--paper);color:var(--ink);border:0;border-radius:22px;overflow:hidden;padding:0;
+ font:16px/1.38 system-ui,sans-serif;box-shadow:0 16px 70px #10251f66;overscroll-behavior:contain;color-scheme:light;
+}
+dialog.gm[open]{display:flex;flex-direction:column}
+dialog.gm::backdrop{background:#12291fd1}
+.gm *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.gm header,.gm .gm-row,.gm .gm-line,.gm .gm-nav,.gm .gm-nav>div,.gm footer,.gm .gm-tools,.gm .gm-legend,.gm .gm-help,.gm .gm-group{display:flex;align-items:center;gap:8px}
+.gm header,.gm footer{padding:7px 16px;background:white;flex-shrink:0}
+.gm header{position:static;border-bottom:1px solid var(--line);text-align:left}
+.gm header div{flex:1}
+.gm header img{object-fit:contain;flex-shrink:0}
+.gm header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.gm header strong{font-size:18px;letter-spacing:-.55px}
+.gm .gm-screen{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;flex:1;scroll-padding:64px 0 80px}
+.gm .gm-screen>*{flex-shrink:0}
+.gm .gm-nav,.gm footer{position:sticky;z-index:2}
+.gm .gm-nav{top:0;background:var(--paper);justify-content:space-between;padding:6px 16px;border-bottom:1px solid var(--line)}
+.gm .gm-nav>div{gap:3px}
+.gm .gm-nav select{width:auto;max-width:40%;color:var(--ink);background-color:transparent;border:0;font-size:19px;font-weight:800;padding:0;letter-spacing:-.6px}
+.gm footer{bottom:0;margin-top:auto;border-top:1px solid var(--line);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.gm .gm-message{background:#fcefc9;color:#48360d;font-size:14px;font-weight:650;padding:9px 16px;max-height:24dvh;overflow:auto}
+.gm .gm-message:empty{display:none}
+.gm :is(button,input,select,textarea){font:inherit;min-height:46px;border-radius:12px;color:var(--ink);padding:8px 11px;background:white;border:1px solid var(--line);box-shadow:none;margin:0;letter-spacing:normal}
+.gm :is(select,input,textarea){display:block;width:100%;font-size:16px}
+.gm button{display:inline-flex;align-items:center;justify-content:center;background:white;font-size:15px;cursor:pointer;font-weight:700;line-height:1.2;touch-action:manipulation}
+.gm button:disabled{cursor:default;opacity:.55}
+.gm button:not(:disabled):active{box-shadow:inset 0 0 0 3px #c2a353}
+.gm :is(button,select,input,textarea,summary):focus-visible{outline:3px solid #b67312;outline-offset:-2px}
+.gm button.link,.gm .gm-nav button{border-color:transparent;background:transparent;color:var(--pine);padding:5px 9px}
+.gm button.soft{background:var(--soft);color:var(--pine);border-color:transparent}
+.gm button.danger,.gm .gm-remove{color:#87361f;background:#fff0e6;border-color:#ecc6b1}
+.gm button.primary,.gm .gm-nav button.active{background:var(--pine);color:white;border-color:var(--pine)}
+.gm .gm-nav button{font-size:14px;min-height:44px}
+.gm footer button.primary{flex:1;min-height:50px;font-size:17px}
+.gm :is(h2,h3,p){margin:0;color:inherit;font-family:inherit;line-height:1.3}
+.gm h2{font-size:22px;font-weight:780;letter-spacing:-.7px}
+.gm h3{font-size:17px;font-weight:740;letter-spacing:-.2px}
+.gm p,.gm .gm-history,.gm .gm-help{font-size:14px;line-height:1.45}
+.gm .gm-help,.gm .gm-warn{padding:10px;border-radius:10px;background:var(--soft)}
+.gm p.gm-warn{background:#fff0ce;color:#643f0a}
+.gm small{font:500 13px/1.35 system-ui;color:#476054}
+.gm .gm-content,.gm .gm-actions,.gm .gm-card,.gm .gm-history{display:grid;gap:12px;align-content:start}
+.gm .gm-content{width:min(100%,580px);padding:16px;margin:0 auto}
+.gm .gm-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 2px 4px #243c2406}
+.gm .gm-work{padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.gm .gm-row,.gm .gm-legend,.gm .gm-tools{justify-content:space-between}
+.gm .gm-row>button,.gm .gm-line>button{flex-shrink:0}
+.gm .gm-line>button{flex-grow:1}
+.gm .gm-line>select{flex:1 1 100%}
+.gm .gm-actions .gm-tools button{padding:4px;font-size:14px}
+.gm .gm-board{gap:6px;padding:10px;overflow-x:auto}
+.gm .gm-grid{display:grid;grid-template-columns:36px repeat(var(--pots),minmax(48px,1fr));gap:4px;text-align:center;font-size:13px;font-weight:700;align-items:stretch}
+.gm .gm-grid>span{color:#435d51}
+.gm button.gm-level{padding:0;font-size:15px;background:#f4f7f2;border:0}
+.gm button.gm-pot{position:relative;min-height:45px;padding:1px;background:#f4f7f0;border:1px dashed #adc4ac;border-radius:10px;font-size:20px}
+.gm button.gm-pot.new{background:#e3f1d7;border:1px solid #c1dfb2}
+.gm button.gm-pot.kept{background:#d8ece3;border:1.5px solid #227256}
+.gm button.gm-pot.clear{background:#fff0e6;border-color:#ce8459}
+.gm .gm-pot.clear .gm-plant{opacity:.56}
+.gm button.gm-pot.space{background:repeating-linear-gradient(135deg,#f4f7f0,#f4f7f0 4px,#d3e1d4 4px,#d3e1d4 6px);border:1px solid #dce6dc}
+.gm .gm-pot.clash{border:2px solid #b14424}
+.gm .gm-pot.picked{outline:3px solid #cc8a22;outline-offset:-2px}
+.gm .gm-pot b{position:absolute;right:2px;top:2px;background:var(--pine);color:white;border-radius:100%;font:bold 12px/16px system-ui;width:16px}
+.gm .gm-pot.clear b{background:#a43e24}
+.gm .gm-pot small{position:absolute;right:2px;bottom:1px;font:800 10px/1 system-ui;color:#143329;background:#ffffffca;border-radius:2px}
+.gm .gm-plant{width:31px;height:31px;flex-shrink:0;vertical-align:middle}
+.gm .gm-pot .gm-plant{width:36px;height:36px}
+.gm .gm-key,.gm .gm-legend{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;font-size:13px;color:#314d41}
+.gm .gm-key{margin:8px 0}
+.gm .gm-key svg{width:24px;height:24px}
+.gm .gm-group small{display:block}
+.gm .gm-content label{display:grid;gap:5px;font-weight:670;font-size:15px}
+.gm .gm-content label.gm-check{grid-template-columns:24px 1fr;gap:10px;padding:12px;background:var(--soft);border-radius:12px}
+.gm input[type=checkbox]{accent-color:var(--pine);height:24px;width:24px;min-height:24px}
+.gm .gm-mix input{width:52px;text-align:center;padding:4px}
+.gm .gm-scale{width:100%;height:auto;max-height:55dvh;background:white;border-radius:15px;padding:10px}
+.gm summary{min-height:46px;cursor:pointer;padding:10px 0}
+@media(max-width:760px){
+ body dialog.gm[open]:modal{position:fixed;inset:0;margin:0;width:var(--visible-width);height:var(--visible-height);max-height:var(--visible-height)!important;max-width:100vw;border-radius:0}
+ .gm header{padding:4px 10px}
+ .gm .gm-nav{padding:3px 10px}
+ .gm .gm-work{padding:8px 10px;gap:8px;display:flex;flex-direction:column}
+ .gm .gm-actions,.gm .gm-plot{width:100%}
+ .gm .gm-actions{display:contents}
+ .gm .gm-actions>*{width:100%}
+ .gm .gm-plot{order:1}
+ .gm .gm-actions .gm-tools,.gm .gm-actions>button.link{order:2;width:100%}
+ .gm .gm-actions .gm-tools{justify-content:center}
+ .gm .gm-sow .gm-help,.gm .gm-sow .gm-row{order:1}
+ .gm .gm-sow .gm-plot{order:0}
+ .gm .gm-sow .gm-row h2{display:none}
+ .gm .gm-sow .gm-row small{font-size:14px;font-weight:700}
+ .gm .gm-grid{grid-template-columns:44px repeat(var(--pots),minmax(44px,1fr))}
+ .gm .gm-help{padding:7px 10px;font-size:13px}
+ .gm footer{padding-left:10px;padding-right:10px}
+ .gm .gm-board{padding:8px}
+ .gm .gm-grid{grid-template-columns:32px repeat(var(--pots),minmax(44px,1fr));gap:3px}
+ .gm button.gm-pot,.gm button.gm-level{min-height:44px}
+ .gm .gm-line,.gm .gm-row{gap:5px}
+ .gm .gm-content{padding:12px}
+ .gm h2{font-size:20px}
+}
+@media(max-width:370px){
+ .gm .gm-nav button{padding:5px;font-size:13px}
+ .gm .gm-nav select{font-size:17px}
+ .gm button,.gm .gm-actions .gm-tools button,.gm-entry button{font-size:14px;padding:7px}
+ .gm .gm-card{padding:8px}
+ .gm .gm-mix input[type=number]{width:42px}
+ .gm .gm-mix .gm-amount>select{padding:7px 3px;font-size:16px}
+}

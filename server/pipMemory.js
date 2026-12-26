@@ -2981,7 +2981,8 @@ function readState() {
   if (stateCache) return stateCache;
   try {
     stateCache = JSON.parse(fs.readFileSync(dataFile, "utf8"));
-  } catch (_error) {
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
     stateCache = cloneDefaultState();
   }
   stateCache.users ||= {};
@@ -3004,11 +3005,27 @@ function readState() {
 }
 
 function writeState(nextState) {
-  stateCache = nextState;
-  fs.mkdirSync(path.dirname(dataFile), { recursive: true });
   const tempFile = `${dataFile}.${process.pid}.tmp`;
-  fs.writeFileSync(tempFile, `${JSON.stringify(nextState, redactLocalSecret, 2)}\n`);
-  fs.renameSync(tempFile, dataFile);
+  try {
+    fs.mkdirSync(path.dirname(dataFile), { recursive: true });
+    fs.writeFileSync(tempFile, `${JSON.stringify(nextState, redactLocalSecret, 2)}\n`);
+    // Windows sync and indexing services can briefly lock the destination.
+    // Preserve the atomic rename and bound the wait on the local file store.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        fs.renameSync(tempFile, dataFile);
+        break;
+      } catch (error) {
+        if (process.platform !== 'win32' || !['EPERM','EBUSY','EACCES'].includes(error.code) || attempt >= 4) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5 * 2 ** attempt);
+      }
+    }
+    stateCache = nextState;
+  } catch (error) {
+    // Callers can mutate the cache in place. Reload the last committed state.
+    stateCache = undefined;
+    throw error;
+  }
 }
 
 function redactLocalSecret(key, value) {

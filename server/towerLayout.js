@@ -11,6 +11,7 @@ export function remapTowerLayout(before,after,seeds,plan){
  const updates=mapped.map(s=>{const positions=s.towerPositions.map(mapIndex);if(positions.some(i=>i===null))throw Object.assign(Error('This would remove a level with plants. Move or mark those plants removed in My Crops first.'),{statusCode:409});return{...s,towerPositions:positions,updatedAt:new Date().toISOString()};});
  let resized=null;if(plan){const prior=new Map();for(const slot of plan.slots||[]){const index=mapIndex(slot.index);if(index===null){if(slot.crop&&slot.status!=='available'&&slot.status!=='keep_clear')throw Object.assign(Error('Clear planned crops on the removed levels in My Crops before reducing this layout.'),{statusCode:409});continue;}prior.set(index,slot);}
  resized={...plan,revision:plan.revision+1,shape:{...next,capacity:next.towers*next.levels*next.pots},slots:Array.from({length:next.towers*next.levels*next.pots},(_,index)=>({...prior.get(index),index,tower:Math.floor(index/(next.levels*next.pots))+1,level:Math.floor(index/next.pots)%next.levels+1,face:String.fromCharCode(65+index%next.pots),status:prior.get(index)?.status||'available'}))};delete resized.undo;
+  delete resized.turnoverDrafts;
  }
  return{seeds:updates,plan:resized};
 }

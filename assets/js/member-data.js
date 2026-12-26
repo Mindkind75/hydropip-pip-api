@@ -15,7 +15,7 @@
 
   function belongsTo(key, member) {
     const encoded = encodeURIComponent(member);
-    const draft = key.match(/^hydropip:(?:note|seed)Draft:(.+)$/);
+    const draft = key.match(/^hydropip:(?:note|seed|garden)Draft:(.+)$/);
     if (draft) {
       try { return JSON.parse(draft[1])[0] === member; } catch { return false; }
     }
