@@ -29,8 +29,8 @@
 <meta name="twitter:description" content="Grow seedlings in HydroPip towers, transplant them into garden beds, and serve your neighbors. Build your homestead with Pip.">
 <meta name="twitter:image" content="https://hydropip-pip-api.onrender.com/game/hydropip-growing-adventure-cover-v1.png">
 <meta name="twitter:image:alt" content="Pip harvests fresh vegetables on his lush HydroPip homestead beneath the Growing Adventure game title.">
-  <script type="module" crossorigin src="./assets/campaign-COYt9H3H.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/campaign-CRuIwQth.css">
+  <script type="module" crossorigin src="./assets/campaign-PpzCW8xJ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/campaign-BlX9lM4q.css">
 </head>
 <body>
 <main class="campaign-app">
@@ -113,7 +113,7 @@
         <div><span>Neighborhood market</span><h2>Pip's Veg Stand</h2></div>
         <button id="closeOrders" class="close-button" type="button" aria-label="Close market orders" title="Close">&#215;</button>
       </header>
-      <p id="orderIntro" hidden></p>
+      <p id="orderIntro" role="status" hidden></p>
       <div class="order-scroll">
       <button id="sellOrchardFruit" class="economy-command" type="button" hidden>Sell orchard crate</button>
       <div id="orderList" class="order-list"></div>
@@ -133,7 +133,7 @@
       <div id="mobileOrderAction" class="mobile-order-action" hidden></div>
     </aside>
 
-    <button id="marketChip" class="market-chip" type="button" hidden>
+    <button id="marketChip" class="market-chip" type="button" aria-live="polite" aria-atomic="true" hidden>
       <span id="marketChipCustomer">Market</span>
       <strong id="marketChipDemand">No orders</strong>
     </button>
@@ -174,7 +174,7 @@
             <small>Adventure tracker</small>
             <strong></strong>
             <p></p>
-            <div class="map-actions"><button type="button" id="mapNext"></button><button type="button" id="mapGoalTrack">Track this adventure</button><button type="button" id="mapUntrack">Stop tracking</button><button type="button" id="mapResume" hidden></button></div>
+            <div class="map-actions"><button type="button" id="mapNext"></button><button type="button" id="mapUntrack">Stop tracking</button><button type="button" id="mapResume" hidden></button></div>
           </section>
         </div>
         <div class="adventure-destinations">
@@ -184,7 +184,7 @@
             <p id="mapLock"></p>
             <div class="map-actions">
               <button type="button" id="mapWalk"></button>
-              <button type="button" id="mapTrack" aria-pressed="false">Track this stop</button>
+              <button type="button" id="mapTrack">Track only</button>
             </div>
           </section>
           <div id="adventureStops" role="group" aria-label="Places to visit"></div>
@@ -220,7 +220,7 @@
         <div>
           <span>Chapter 1</span>
           <h2 id="welcomeTitle">Restore the Homestead</h2>
-          <p>Help Pip wake up his first tower. Grow lettuce, move the starter to a bed and bring the Veg Stand back to life.</p>
+          <p>“One quiet tower, a handful of seeds and a whole village to feed. Let’s see what we can grow together!”</p>
           <button id="beginCampaign" class="primary-command" type="button">Start restoring</button>
         </div>
       </div>
@@ -311,5 +311,12 @@
     <button id="homesteadButton" class="homestead-button" type="button" aria-controls="homesteadDrawer" aria-expanded="false" hidden>Goals</button>
   </nav>
 </main>
+<dialog id="farmInUse" class="adventure-dialog" closedby="none" aria-labelledby="sessionHeading" aria-describedby="sessionNote">
+  <small>Farm protection</small>
+  <h2 id="sessionHeading">Your farm is open in another tab</h2>
+  <p id="sessionNote">Keep playing in the original tab. To play here, close the other game first, then reload your saved farm.</p>
+  <button type="button" id="exportSession" hidden>Export this session</button>
+  <button type="button" id="reloadSession">Reload saved farm</button>
+</dialog>
 </body>
 </html>
