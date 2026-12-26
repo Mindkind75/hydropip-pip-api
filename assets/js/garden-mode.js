@@ -67,7 +67,7 @@ export function initGardenMode({request,context,refresh,navigate}){
   return resume?(resume===local?'Restored the changes in this tab.':'Opened your shared draft. Nothing has been recorded.'):
     saved||local?'The map changed. The old draft was left out. Check the current pots.':'';
  }
- async function open(withNote=false){
+ async function open(withNote=false,planting=false){
   if(dialog.open||busy)return;
   scope=context();
   if(!scope){document.querySelector('#proWorkspaceStatus').textContent='Choose a grow notebook first.';return;}
@@ -82,6 +82,7 @@ export function initGardenMode({request,context,refresh,navigate}){
    let status='';
    if(view.shape)status=loadTower((last>0&&last<=view.shape.towers?last:saved>0&&saved<=view.shape.towers?saved:1));
    else{tower=0;panel='';note=load('note0')||defaultNote();}
+   if(planting&&view.shape)step=1;
    if(withNote)panel='note';
    render(status);
    request(base()+'/readings').then(result=>{
@@ -455,4 +456,5 @@ export function initGardenMode({request,context,refresh,navigate}){
    case 'delete':void send('discard');break;
   }
  };
+ return {openPlanting:()=>open(false,true)};
 }

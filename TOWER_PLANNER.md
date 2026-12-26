@@ -2,6 +2,8 @@
 
 ## Garden mode
 
+[Open the planting map](https://www.hydropip.com/pip?pro=1&focus=plant) for the last selected grow. A signed-out grower can use **Sign in to plant** and continue to the same map. The shortcut opens **Plant** once when the grow is ready. Check the grow name and tower before editing. Close the map to switch grows. The link contains no garden data or credentials.
+
 On phones, choose **Garden mode** below the grow selector. On desktop, open it from **My Crops**. The complete planner remains available on either device.
 
 1. Choose a tower. Every mapped plant starts as **Keep**. Tap individual pots or level numbers to change them. When only a few plants are staying, choose **Clear tower** and tap those plants to keep them. Clearing here only changes the draft.

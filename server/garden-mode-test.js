@@ -154,6 +154,15 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
   };
   return {page,dialog,act,control,input,start,shot};
  }
+ const direct=await signIn(360,'plant');
+ await direct.input('brush').waitFor();
+ assert.equal(await direct.dialog.locator('.gm-nav .active').innerText(),'Plant');
+ assert.equal(await direct.dialog.locator('.gm-pot.new').count(),0);
+ await direct.shot('signed-in-plant');
+ await direct.act('step:0');
+ assert.equal(await direct.dialog.locator('.gm-pot.kept').count(),18);
+ assert.deepEqual(await getSeeds(),initial);
+ await direct.page.close();
  const phone=await signIn(390);
  const {page,dialog,act,control,input,shot}=phone;
  await shot('notebook');await phone.start();
@@ -227,7 +236,7 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
  const parent='http://127.0.0.1:4295';
  await host.route('**/*',async r=>{
   const origin=new URL(r.request().url()).origin;
-  if(origin===parent)return r.fulfill({contentType:'text/html',body:`<style>body{margin:0}iframe{border:0;width:390px;height:900px}</style><iframe src="${base}/pip.html?embed=1&pro=1&projectId=${project.id}"></iframe>`});
+  if(origin===parent)return r.fulfill({contentType:'text/html',body:`<style>body{margin:0}iframe{border:0;width:390px;height:900px}</style><iframe src="${base}/pip.html?embed=1&pro=1&focus=plant"></iframe>`});
   if(origin===base&&r.request().resourceType()==='document'){
    const response=await r.fetch(),headers=response.headers();
    // Allow just this local frame host in the test page's embed policy.
@@ -239,9 +248,24 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
  await host.goto(parent);
  const frame=host.frames().find(f=>f.url().startsWith(base));
  host.setDefaultTimeout(6000);
- await host.evaluate(({base,data})=>document.querySelector('iframe').contentWindow.postMessage({type:'HYDROPIP_PIP_SESSION',...data},base),{base,data:{sessionToken:token,member,subscription}});
- await frame.waitForFunction(()=>document.querySelector('#proWorkspaceStatus').textContent.includes('ready'));
- await frame.locator('.gm-entry .start').click();
+ const sendSession=data=>host.evaluate(({base,data})=>document.querySelector('iframe').contentWindow.postMessage({type:'HYDROPIP_PIP_SESSION',...data},base),{base,data});
+ await host.evaluate(()=>window.addEventListener('message',e=>{if(e.data?.type==='HYDROPIP_PIP_LOGIN_REQUEST')window.loginMode=e.data.mode}));
+ await sendSession({member:null,sessionToken:null,subscription:{active:false}});
+ await frame.locator('#plantLogin').waitFor();
+ assert.equal(await frame.locator('#proJoinButton').isVisible(),false);
+ assert.equal(await frame.locator('dialog.gm').isVisible(),false);
+ await host.screenshot({path:path.join(images,'390-plant-login.png')});
+ await frame.locator('#plantLogin').click();
+ await host.waitForFunction(()=>window.loginMode==='login');
+ const free={active:false,plan:'free_member'};
+ await sendSession({member,subscription:free,sessionToken:issuePipSession({member,subscription:free})});
+ await frame.locator('#plantAccess').waitFor();
+ assert.equal(await frame.locator('dialog.gm').isVisible(),false);
+ await sendSession({sessionToken:token,member,subscription});
+ await frame.locator('dialog.gm [data-input="brush"]').waitFor();
+ assert.equal(await frame.locator('#plantEntrance').isVisible(),false);
+ assert.equal(await frame.locator('dialog.gm .gm-nav .active').innerText(),'Plant');
+ await host.screenshot({path:path.join(images,'390-plant-open.png')});
  const footer=frame.locator('.gm footer');
  await footer.waitFor();
  for(const height of [664,390]){
@@ -251,6 +275,13 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
   assert.ok(rect.y>=0&&rect.y+rect.height<=height+1,'Garden toolbar must stay in the visible part of the Wix frame');
  }
  console.log('PASS Garden toolbar in a taller cross-origin frame and resized phone viewport');
+ await frame.locator('dialog.gm [data-gm="close"]').click();
+ await sendSession({sessionToken:token,member,subscription});
+ await frame.locator('.gm-entry .start').waitFor();
+ assert.equal(await frame.locator('dialog.gm').isVisible(),false);
+ assert.equal(await frame.locator('.gm-pot.new').count(),0);
+ assert.deepEqual(await getSeeds(),initial);
+ console.log('PASS Plant shortcut for visitors, free members and signed-in growers. No automatic edits or repeat opening.');
  assert.deepEqual(errors,[]);
  console.log('PASS Tower, level and pot edits, tab recovery, pest and equipment notes, journal and phone layouts. Screenshots in '+images);
 

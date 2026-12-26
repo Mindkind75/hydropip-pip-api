@@ -1,5 +1,16 @@
 /* A short path from the grow selector on phones, and My Crops on wider screens. */
 .gm-entry{display:none}
+.plant-shortcut:not(.pro-active) .pro-sales-only,
+.plant-shortcut:not(.pro-active) #pipProView>.pip-top,
+#plantEntrance[hidden],#plantEntrance [hidden]{display:none!important}
+#plantEntrance{max-width:450px;margin:clamp(16px,7vh,76px) auto;padding:clamp(20px,5vw,38px);display:grid;justify-items:center;gap:16px;border:1px solid #d6e2d3;background:#fff;border-radius:24px;text-align:center;color:#143e33;box-shadow:0 8px 28px #103e3010}
+#plantEntrance img{object-fit:contain}
+#plantEntrance h1,#plantEntrance p{margin:0}
+#plantEntrance h1{font-size:clamp(29px,6vw,36px);line-height:1.1}
+#plantEntrance p{line-height:1.5}
+#plantEntrance .btn{width:100%;min-height:52px;background:#105340;color:white;font-size:17px;justify-content:center}
+#plantEntrance #plantHint{font-size:14px;color:#476453}
+#plantEntrance a:not(.btn){color:#105340;display:flex;align-items:center;min-height:44px;text-decoration:underline}
 .gm .gm-amount button{min-width:44px}
 .gm .gm-nav button{min-width:44px}
 @media(max-width:760px){

@@ -193,6 +193,16 @@ html.pip-pro-route .notebook-paper{overflow:visible}
     <nav class="top-actions" aria-label="Pip Pro shortcuts"><a class="btn" href="https://www.hydropip.com/" target="_top">Home</a><button class="btn" type="button" data-open-pro-page="guide">Growing Guide</button><a class="btn" href="https://www.hydropip.com/pip" target="_top">Ask Pip</a><button class="btn primary" id="proInviteButton" type="button">Invite</button><div class="member-menu is-visitor" data-member-menu><button class="member-trigger" type="button" aria-expanded="false" aria-label="Open account menu"><img class="member-photo" data-member-photo alt="" hidden><span class="member-initial" data-member-initial aria-hidden="true">?</span><span class="member-label" data-member-label>Sign in</span><span class="member-chevron" aria-hidden="true">&#9662;</span></button><div class="member-popover" data-member-popover hidden><button type="button" data-visitor-only data-member-action="signup">Sign in or create account</button><button type="button" data-member-only data-avatar-open>Profile picture</button><a data-member-only href="https://www.hydropip.com/pip?pro=account" target="_top">Account</a><a href="https://hydropip-pip-api.onrender.com/field-guide" target="_top">Field Guide</a><a data-member-only href="https://www.hydropip.com/track-my-build" target="_top">Track My Build</a><a data-member-only href="/nutrient-calculator" target="_blank" rel="noopener" data-nutrient-tool>Nutrient Calculator</a><a data-member-only href="https://www.hydropip.com/pip?pro=1" target="_top">Pip Pro</a><button type="button" data-member-only data-feedback-open>Suggest an improvement</button><a href="https://www.hydropip.com/" target="_top">Home</a><a href="mailto:info@hydropip.com?subject=HydroPip%20website%20help">Help / report a problem</a><button class="member-logout" type="button" data-member-only data-member-action="logout">Log out</button></div></div></nav>
   </header>
   <main class="pro-shell">
+    <section id="plantEntrance" aria-labelledby="plantTitle" hidden>
+      <img width="72" height="72" src="/assets/branding/pip-head-transparent.webp" alt="">
+      <p class="eyebrow">Garden mode</p>
+      <h1 id="plantTitle">Plant your tower</h1>
+      <p id="plantIntro">Sign in with your Pip Pro account to open the planting map for your last grow.</p>
+      <button class="btn primary" type="button" id="plantLogin">Sign in to plant</button>
+      <a id="plantAccess" class="btn primary" target="_top" href="https://www.hydropip.com/pip?pro=1" hidden>View Pip Pro</a>
+      <p id="plantHint" role="status">If you scanned a code, open this page in the browser you normally use for HydroPip.</p>
+      <a href="https://www.hydropip.com/pip?pro=1&amp;focus=plant" target="_top">Check my sign-in again</a>
+    </section>
     <section class="pro-hero pro-sales-only">
       <div><p class="eyebrow">Pip Pro · Your growing companion</p><h1>Your grow has a place.</h1><p>Your setup, plans, and growing notes, together with Pip. Keep the details and pick up where you left off.</p><p class="pro-entry-price"><strong>$7/month</strong> · Cancel anytime from your account.</p><div class="pro-actions"><button class="btn primary" id="proJoinButton" type="button">Join Pip Pro</button><a class="btn" href="#proCompare">Compare plans</a></div></div>
       <img src="/assets/marketing/pip-pro-workspace-transparent.webp" alt="Pip HydroPip mascot">
@@ -407,6 +417,16 @@ html.pip-pro-route .notebook-paper{overflow:visible}
   var requestedProjectId = pipQuery.get("projectId");
   var lastGrowId=null, rememberGrowQueue=Promise.resolve();
   var requestedProFocus = pipQuery.get("focus");
+  var plantShortcut = pipQuery.get("pro")==="1" && requestedProFocus==="plant";
+  var plantPending = plantShortcut;
+  if(plantShortcut){
+    requestedProFocus="crops";
+    document.body.classList.add('plant-shortcut');
+    document.querySelector('#plantLogin').onclick=function(){
+      document.querySelector('#plantHint').textContent="Once you sign in, your planting map will open here.";
+      requestAccount('login');
+    };
+  }
   var requestedPrompt = String(pipQuery.get("prompt") || "").trim().slice(0,500);
   var requestedAvatarPicker = pipQuery.get("avatar") === "1" || pipQuery.get("pro") === "avatar";
   var requestedAuthMode = pipQuery.get("pro") === "login" ? "login" : pipQuery.get("pro") === "signup" ? "signup" : null;
@@ -669,7 +689,23 @@ html.pip-pro-route .notebook-paper{overflow:visible}
   function normalizeProPage(page){return ["calendar","schedule","maintenance"].indexOf(page)!==-1?"planner":["history","journal"].indexOf(page)!==-1?"log":page}
   function focusProPage(page){page=normalizeProPage(page);activateProPage(page);var panel=proPages.find(function(item){return item.getAttribute("data-pro-panel")===page});if(!panel||!proView)return;requestAnimationFrame(function(){var viewRect=proView.getBoundingClientRect();var panelRect=panel.getBoundingClientRect();var target=Math.max(0,proView.scrollTop+panelRect.top-viewRect.top-(window.matchMedia("(max-width:900px)").matches?12:document.querySelector(".workspace-navigation").offsetHeight+12));proView.scrollTo({top:target,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});setTimeout(updateReturnTopHandle,350)})}
   function updateProPage(){if(!proMode)return;var active=isPro()||(accountMode&&hasLead());document.body.classList.toggle("pro-active",active);proWorkspace.classList.toggle("open",active);betaTab.hidden=!isBeta();proJoinButton.textContent=active?"Open Pip Pro workspace":hasLead()?"Join Pip Pro":"Create account to join";proPlanButton.textContent=active?"Open workspace":hasLead()?"Start Pip Pro":"Create account to join";if(active){document.querySelector("#pipProView").scrollTop=0;activateProPage(savedProPage());if(!accountMode){loadProWorkspace();if(isBeta())loadBetaExperience()}}}
-  function revealProPage(){if(!proMode)return;updateProPage();document.documentElement.classList.remove("pro-auth-pending")}
+  function revealProPage(){
+    if(!proMode)return;
+    if(plantShortcut){
+      var signedIn=hasLead()&&!!sessionToken;
+      document.querySelector('#plantEntrance').hidden=isPro();
+      document.querySelector('#plantLogin').hidden=signedIn;
+      document.querySelector('#plantAccess').hidden=!signedIn;
+      document.querySelector('#plantIntro').textContent=signedIn
+        ?"You’re signed in. Pip Pro access couldn’t be confirmed for this account."
+        :"Sign in with your Pip Pro account to open the planting map for your last grow.";
+      document.querySelector('#plantHint').textContent=signedIn
+        ?"Already have Pip Pro? Check the account you used for your garden or try again."
+        :"If you scanned a code, open this page in the browser you normally use for HydroPip.";
+    }
+    updateProPage();
+    document.documentElement.classList.remove("pro-auth-pending");
+  }
   function configureProCelebration(config){if(!proCelebrationDialog||!config)return;proCelebrationDialog.querySelector(".eyebrow").textContent=config.eyebrow||"Pip Pro milestone";proCelebrationTitle.textContent=config.title;proCelebrationText.textContent=config.text;proCelebrationList.innerHTML=(config.items||[]).map(function(item){return"<li>"+escapeHtml(item)+"</li>"}).join("");proCelebrationGo.textContent=config.action||"Keep growing";proCelebrationGo.dataset.proPage=config.page||""}
   function showProCelebration(purchaseId){if(!isPro()||!proCelebrationDialog)return;var celebrationKey="hydropipProCelebration:"+String(purchaseId||"latest");try{if(sessionStorage.getItem(celebrationKey))return;sessionStorage.setItem(celebrationKey,"shown")}catch(error){}configureProCelebration({eyebrow:"Welcome to Pip Pro",title:"Your grow notebook is ready.",text:"Keep your grow plans, notes, and reminders here with Pip.",items:["Saved plans, Calendar tasks, and reminders","Grow notes, conversations, photo guidance, and project history","Personalized guidance for HydroPip or another hydroponic system"],action:"Let's Go to Pip Pro",page:"profile"});trackConversion("pro_purchase_completed",{purchaseId:purchaseId||null});if(!proCelebrationDialog.open)proCelebrationDialog.showModal()}
   function refreshPendingProAccess(){if(!pendingProCheckout||isPro()||proCheckoutRefreshAttempts>=40)return;clearTimeout(proCheckoutRefreshTimer);proCheckoutRefreshTimer=setTimeout(function(){proCheckoutRefreshAttempts+=1;try{window.parent.postMessage({type:"HYDROPIP_PIP_READY"},"*")}catch(error){}},2500)}
@@ -699,13 +735,14 @@ html.pip-pro-route .notebook-paper{overflow:visible}
     catch(error){if(writing)trackConversion('save_failed',{operation:'workspace',projectId:projectId,durationMs:Math.round(performance.now()-started),status:error.status||'network'});throw error}
   }
   var sessionClient=window.HydroPipSession.create({fetch:window.fetch.bind(window),token:function(){return sessionToken},owner:function(){return pipSession.member&&pipSession.member.id||null},view:function(){return (proMode?proProjectSelect.value:activeProjectId)||''},requestSession:function(){window.parent.postMessage({type:'HYDROPIP_PIP_READY'},'*')}});
-  document.querySelector('#proRetryGrow').addEventListener('click',function(){loadProData()});
+  document.querySelector('#proRetryGrow').addEventListener('click',function(){loadProData().then(openPlantShortcut)});
   async function rawProRequest(path,options){if(workspaceDeleted)throw Error("This workspace was deleted.");var response=await sessionClient.request(pipApiBase+path,Object.assign({headers:requestHeaders()},options||{}));var data=await response.json().catch(function(){return{}});if(!response.ok)throw Object.assign(new Error(data.message||data.error||"Pip Pro request failed"),{status:response.status});return data}
   var voicePromise=import('/assets/js/pip-voice.js').then(function(module){return module.initPipVoice({request:rawProRequest,context:function(){var id=proMode?proProjectSelect.value:activeProjectId;var project=proProjects.find(function(p){return p.id===id});return{memberId:userId(),projectId:id,conversationId:activeConversationId,title:project?project.title:'Selected garden'}},consult:async function(question,history,scope){return rawProRequest('/api/pip/chat',{method:'POST',body:JSON.stringify({message:question,history:history,projectId:scope.projectId,conversationId:scope.conversationId})})},refresh:async function(id){if(proMode&&proProjectSelect.value===id)await loadProData()}})});
   var fieldPromise=import('/assets/js/garden-field.js').then(function(module){return module.initGardenField({request:rawProRequest,context:function(){var id=proMode?proProjectSelect.value:activeProjectId;var project=proProjects.find(function(p){return p.id===id});return{memberId:userId(),projectId:id,title:project?project.title:'Selected garden'}},refresh:async function(id){if(proMode&&proProjectSelect.value===id){await loadProData();await window.HydroPipTowerPlanner.refresh()}}})});
+  var gardenModePromise;
   if(proMode&&!accountMode){
-    import('/assets/js/garden-mode.js').then(function(module){
-      module.initGardenMode({
+    gardenModePromise=import('/assets/js/garden-mode.js').then(function(module){
+      return module.initGardenMode({
         request:rawProRequest,
         context:function(){
           var project=selectedProProject();
@@ -721,6 +758,17 @@ html.pip-pro-route .notebook-paper{overflow:visible}
         }
       });
     }).catch(function(){proWorkspaceStatus.textContent="Garden mode could not load. Refresh to try again."});
+  }
+  async function openPlantShortcut(){
+    if(!plantPending||!isPro()||!sessionToken||workspaceDeleted)return;
+    var owner=userId(),project=proProjectSelect.value;
+    if(!project||loadedProDataProjectId!==project)return;
+    var garden=await gardenModePromise;
+    if(!plantPending||owner!==userId()||!isPro()||!sessionToken||workspaceDeleted||
+       project!==proProjectSelect.value||loadedProDataProjectId!==project)return;
+    if(!garden){proWorkspaceStatus.textContent="Garden mode could not load. Refresh to try again.";return}
+    plantPending=false;
+    garden.openPlanting();
   }
   function normalizeExperienceMode(value){return["guided","standard","detailed"].indexOf(String(value||""))!==-1?String(value):"guided"}
   function showProNotice(message,type){if(!proToast||!message)return;clearTimeout(proToastTimer);proToast.textContent=message;proToast.className="pro-toast show"+(type==="error"?" error":"");proToastTimer=setTimeout(function(){proToast.classList.remove("show")},3200);if(message==="Your first Rhythm is ready."){var firstProject=selectedProProject();setTimeout(function(){celebrateProMilestone(milestoneForStage(firstProject&&firstProject.systemProfile&&firstProject.systemProfile.systemStage))},120)}}
@@ -883,6 +931,7 @@ html.pip-pro-route .notebook-paper{overflow:visible}
       if(proProjects.length){await loadSelectedProject();if(loadedProDataProjectId===proProjectSelect.value)proWorkspaceStatus.textContent="Grow profile and account memory ready."}
       else{editingProjectId=null;proProfileForm.reset();setProfileDefaults();renderProFocus(null);proWorkspaceStatus.textContent="Pip is ready to set up your first grow.";if(!proOnboardingDialog.open)setTimeout(openProOnboarding,250)}
       if(["rhythm","profile","planner","calendar","crops","seeds","build","log","history","account","guide","chat"].includes(requestedProFocus)){activateProPage(requestedProFocus);requestedProFocus=null;}
+      if(plantPending&&proProjects.length&&owner===userId())await openPlantShortcut();
       if(requestedProFocus==="notebooks"){requestedProFocus=null;setTimeout(function(){proProjectSelect.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});proProjectSelect.focus({preventScroll:true})},160)}
       updateProChatLink()
     }catch(error){proWorkspaceStatus.textContent=error.message;showProNotice(error.message,"error")}
