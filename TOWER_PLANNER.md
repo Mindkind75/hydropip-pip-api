@@ -6,6 +6,16 @@
 
 On phones, choose **Garden mode** below the grow selector. On desktop, open it from **My Crops**. The complete planner remains available on either device.
 
+### Choose seeds at the pot
+
+Tap an open **+**. Expand a crop to see its varieties, or search by crop, variety or source. Use **On hand** for positive packet counts and **Fits here** for measured spacing. Sort by crop, variety, newest addition or smallest spacing. A fit check covers spacing only. Check timing and light separately.
+
+Choose **Add new seed** to save a packet in Seed Vault and use it in that pot. Only the crop name is required. The packet count defaults to one. An existing crop, variety and source combination reuses that entry and leaves the packet count unchanged.
+
+Tap a draft choice again to replace or remove it. The packet stays in Seed Vault when the choice is undone. Growing plants and reserved pots are protected. Tapping a level number or **Fill tower** uses the selection above the map for bulk planting.
+
+### Turn over a tower
+
 1. Choose a tower. Every mapped plant starts as **Keep**. Tap individual pots or level numbers to change them. When only a few plants are staying, choose **Clear tower** and tap those plants to keep them. Clearing here only changes the draft.
 2. Choose **Plant** for replacements, or go straight to **Review** to record removals alone. Place varieties by hand or choose **Fit seed mix** and enter plant counts for packets you have on hand.
 3. Check **Spacing**. The fit tool uses mature spacing, measured gaps, existing plants and reservations, then ranks spots by your growth habit and light choices. It tries wider plants first and reports any plants it could not fit. A striped pot provides clearance. Missing measurements can be entered for this draft. Verify conditions, planting dates, supports and variety suitability separately.

@@ -5,7 +5,7 @@ import "dotenv/config";
 import { checkDatabaseTls } from "./databaseTls.js";
 import express from "express";
 import { installPipVoice, voiceEnabled } from './pipVoice.js';
-import { previewFieldPlanting, confirmFieldPlanting,previewTowerReset,confirmTowerReset,saveTurnoverDraft,confirmTurnover } from './towerPlanner.js';
+import { previewFieldPlanting, confirmFieldPlanting,previewTowerReset,confirmTowerReset,saveTurnoverDraft,confirmTurnover,addGardenSeed } from './towerPlanner.js';
 import cors from "cors";
 import path from "node:path";
 import net from "node:net";
@@ -846,6 +846,7 @@ app.post('/api/pip/projects/:projectId/tower-plan/reset-review',growResourceRout
 app.post('/api/pip/projects/:projectId/tower-plan/reset-plant',growResourceRoute(confirmTowerReset));
 app.post('/api/pip/projects/:projectId/tower-plan/turnover-draft',growResourceRoute(saveTurnoverDraft));
 app.post('/api/pip/projects/:projectId/tower-plan/turnover',growResourceRoute(confirmTurnover));
+app.post('/api/pip/projects/:projectId/tower-plan/vault-seed',growResourceRoute(addGardenSeed));
 app.get('/api/pip/projects/:projectId/resources',growResourceRoute(async args=>({resources:await getGrowResources(args)}),{pro:false}));
 app.get('/api/pip/projects/:projectId/understanding',growResourceRoute(async args=>({understanding:await growUnderstanding(args)}),{pro:false}));
 app.patch('/api/pip/projects/:projectId/build',growResourceRoute(async args=>({resources:await saveGrowBuild(args)})));

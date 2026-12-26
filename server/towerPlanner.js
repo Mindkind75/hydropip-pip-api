@@ -206,6 +206,71 @@ function turnoverChanges(state,args,shape){
  return {owners,packets,changes:{remove,add:add.map(({index,seedId})=>({index,seedId})),method:add.length?args.method:'direct_sow'}};
 }
 
+// A new, unplanted packet changes the inventory fingerprint but cannot change
+// any existing pot. Only carry forward snapshots which matched before the add.
+function carryPacket(plan,from,to){
+ if(!plan)return;
+ if(plan.sourceHash===from)plan.sourceHash=to;
+ for(const draft of Object.values(plan.turnoverDrafts||{})){
+  if(draft?.fingerprint===from)draft.fingerprint=to;
+ }
+}
+function seedsBeforeUndo(seeds,undo){
+ const restored=new Map(undo.seeds.map(s=>[s.id,s]));
+ return seeds.filter(s=>!undo.inserted.includes(s.id)).map(s=>restored.get(s.id)||s);
+}
+export async function addGardenSeed(args){
+ const {operationId,seed}=args;
+ if(typeof operationId!=='string'||!/^[-\w]{8,100}$/.test(operationId)||Object.hasOwn(Object.prototype,operationId))fail('A save identifier is required.');
+ const field=(v,max)=>{
+  if(v==null)return '';
+  if(typeof v!=='string'||v.trim().length>max)fail('Check the packet details.');
+  return v.trim().replace(/\s+/g,' ');
+ };
+ const crop=field(seed?.crop,80),variety=field(seed?.variety,120),source=field(seed?.source,160);
+ const packsOnHand=seed?.packsOnHand??1,plantSpacingInches=seed?.plantSpacingInches??null;
+ if(!crop)fail('Enter a crop name.');
+ if(!Number.isInteger(packsOnHand)||packsOnHand<1||packsOnHand>999)fail('Enter 1 to 999 packets.');
+ if(plantSpacingInches!==null&&(!Number.isFinite(plantSpacingInches)||plantSpacingInches<1||plantSpacingInches>120))fail('Enter mature spacing between 1 and 120 inches.');
+ const signature=hash([args.baseRevision,args.fingerprint,crop,variety,source,packsOnHand,plantSpacingInches]);
+ const identity=s=>[s.crop,s.variety,s.source].map(v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase());
+ let seedId,reused=false;
+ const view=await transaction(args,state=>{
+  const receipt=state.plan?.receipts?.[operationId];
+  if(receipt){
+   if(receipt.packet!==signature||receipt.revision!==state.plan.revision||receipt.after!==fingerprint(state))fail('The garden changed after this save. Reload the map.',409);
+   seedId=receipt.seedId;
+   return {value:makeView(state)};
+  }
+  checkVersion(state,args);
+  const keys=identity({crop,variety,source});
+  const match=state.seeds.find(s=>(s.plantingLocation||'seed_vault')==='seed_vault'&&identity(s).every((v,i)=>v===keys[i]));
+  if(match){seedId=match.id;reused=true;return {value:makeView(state)};}
+  if(!state.plan)manualPlan(state);
+  seedId='seed_'+randomUUID();
+  const saved=normalizeSeed({id:seedId,crop,variety,source,packsOnHand,plantSpacingInches,plantingLocation:'seed_vault',status:'on_hand'});
+  const plan=state.plan,undo=plan.undo;
+  if(undo?.fingerprint===args.fingerprint&&undo.plan){
+   const prior={project:state.project,seeds:seedsBeforeUndo(state.seeds,undo)};
+   const before=fingerprint(prior);
+   prior.seeds.push(saved);
+   carryPacket(undo.plan,before,fingerprint(prior));
+  }
+  state.seeds.push(saved);
+  const after=fingerprint(state);
+  carryPacket(plan,args.fingerprint,after);
+  if(undo?.fingerprint===args.fingerprint){
+   undo.fingerprint=after;
+   carryPacket({turnoverDrafts:undo.draftEdits},args.fingerprint,after);
+  }
+  plan.revision++;
+  plan.receipts||={};
+  plan.receipts[operationId]={packet:signature,seedId,after,revision:plan.revision,at:saved.createdAt};
+  return {write:true,draftOnly:true,seeds:[saved]};
+ });
+ return {view,seedId,reused};
+}
+
 // Shared drafts live beside the map, never in crop records. Ignore the date
 // until the grower confirms the actual work. Keep the last planting undo.
 export const saveTurnoverDraft=args=>transaction(args,state=>{
@@ -280,7 +345,7 @@ export const confirmTurnover=args=>transaction(args,state=>{
 export const undoTowerAction=args=>transaction(args,state=>{
  checkVersion(state,args);const undo=state.plan?.undo;if(!undo||undo.id!==args.undoId||undo.fingerprint!==fingerprint(state))fail('Other records changed. Reload and review before making another correction.',409);
  const previous=undo.plan,revision=state.plan.revision+1,receipts=state.plan.receipts;
- const restored=new Map(undo.seeds.map(s=>[s.id,s]));state.seeds=state.seeds.filter(s=>!undo.inserted.includes(s.id)).map(s=>restored.get(s.id)||s);
+ state.seeds=seedsBeforeUndo(state.seeds,undo);
  state.plan=previous||{...state.plan,slots:state.plan.slots.map(s=>({...s})),items:[],undo:null};
  if(!previous){const owners=occupied(state,state.plan.shape);for(const slot of state.plan.slots){clearSlot(slot);const c=owners.get(slot.index);if(c)Object.assign(slot,{status:'growing',cropId:c.id,crop:c.crop,variety:c.variety,spacing:c.plantSpacingInches,reason:'Saved planted crop'});}state.plan.sourceHash=fingerprint(state);state.plan.profileHash=hash(state.project.systemProfile);}
  for(const [tower,draft] of Object.entries(undo.draftEdits||{})){

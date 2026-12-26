@@ -106,6 +106,33 @@ dialog.gm::backdrop{background:#12291fd1}
 .gm .gm-mix input{width:52px;text-align:center;padding:4px}
 .gm .gm-scale{width:100%;height:auto;max-height:55dvh;background:white;border-radius:15px;padding:10px}
 .gm summary{min-height:46px;cursor:pointer;padding:10px 0}
+.gm .gm-picker{gap:10px}
+.gm .gm-picker h2{outline:none}
+.gm .gm-picker label{font-size:15px;font-weight:700;display:grid;gap:4px}
+.gm .gm-picker .gm-line{display:grid;grid-template-columns:1fr 1fr}
+.gm .gm-picker select{font-size:16px;padding-left:8px}
+.gm .gm-picker .gm-staged{padding:8px 10px;border-radius:12px;background:#e4efdf;font-size:15px;font-weight:700}
+.gm .gm-results{display:grid;gap:7px}
+.gm .gm-results>small{margin:2px 0}
+.gm button.gm-choice{width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px;text-align:left;font-size:16px;min-height:64px}
+.gm button.gm-choice:disabled{opacity:1;background:#f2f3ed;color:#546557}
+.gm .gm-choice span small{display:block;margin-top:4px}
+.gm .gm-choice>small{max-width:94px;font-weight:700;text-align:right}
+.gm .gm-choice .gm-fits{color:#126046}
+.gm .gm-choice .gm-check-space{color:#87480d}
+.gm .gm-family{border-radius:12px;background:white;border:1px solid var(--line)}
+.gm .gm-family summary{min-height:58px;align-content:center;font-weight:750;padding:12px}
+.gm .gm-family summary small{margin-left:6px}
+.gm .gm-family .gm-choice{border:0;border-radius:0;border-top:1px solid var(--line);padding-left:20px}
+.gm .gm-family .gm-choice:last-child{border-radius:0 0 12px 12px}
+.gm .gm-picker+footer{justify-content:center;gap:12px}
+.gm .gm-picker+footer>button{flex-shrink:0}
+.gm .gm-picker+footer>small{max-width:275px}
+@media(max-width:370px){
+ .gm button.gm-choice{font-size:15px;gap:6px;padding:9px 7px}
+ .gm .gm-choice>small{max-width:70px}
+ .gm .gm-family .gm-choice{padding-left:10px}
+}
 @media(max-width:760px){
  body dialog.gm[open]:modal{position:fixed;inset:0;margin:0;width:var(--visible-width);height:var(--visible-height);max-height:var(--visible-height)!important;max-width:100vw;border-radius:0}
  .gm header{padding:4px 10px}
