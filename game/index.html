@@ -29,8 +29,8 @@
 <meta name="twitter:description" content="Grow seedlings in HydroPip towers, transplant them into garden beds, and serve your neighbors. Build your homestead with Pip.">
 <meta name="twitter:image" content="https://hydropip-pip-api.onrender.com/game/hydropip-growing-adventure-cover-v1.png">
 <meta name="twitter:image:alt" content="Pip harvests fresh vegetables on his lush HydroPip homestead beneath the Growing Adventure game title.">
-  <script type="module" crossorigin src="./assets/campaign-BgrHUhtK.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/campaign-BdKD8Jjr.css">
+  <script type="module" crossorigin src="./assets/campaign-B5-4TDpW.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/campaign-D6EfcsBq.css">
 </head>
 <body>
 <main class="campaign-app">
@@ -157,12 +157,12 @@
       <div class="adventure-layout">
         <div class="adventure-map-view">
           <canvas width="660" height="430" aria-hidden="true"></canvas>
-          <p class="map-legend"><span><i></i> Pip</span><span>Numbered stops match the list</span><span>Dashed trails are locked</span></p>
+          <p class="map-legend"><span><i></i> Pip</span><span id="nextLegend" hidden><i></i> Next step</span><span>Dashed trails are locked</span></p>
           <section id="mapGoal" class="map-goal" aria-label="Adventure tracker">
             <small>Adventure tracker</small>
             <strong></strong>
             <p></p>
-            <div class="map-actions"><button type="button" id="mapNext"></button><button type="button" id="mapGoalTrack">Track this adventure</button><button type="button" id="mapUntrack">Stop tracking</button></div>
+            <div class="map-actions"><button type="button" id="mapNext"></button><button type="button" id="mapGoalTrack">Track this adventure</button><button type="button" id="mapUntrack">Stop tracking</button><button type="button" id="mapResume" hidden></button></div>
           </section>
         </div>
         <div class="adventure-destinations">
@@ -208,9 +208,8 @@
         <div>
           <span>Chapter 1</span>
           <h2 id="welcomeTitle">Restore the Homestead</h2>
-          <p>The first tower is quiet and the Veg Stand is closed. Help Pip bring the farm back one crop at a time.</p>
+          <p>Help Pip wake up his first tower. Grow lettuce, move the starter to a bed and bring the Veg Stand back to life.</p>
           <button id="beginCampaign" class="primary-command" type="button">Start restoring</button>
-          <button class="display-secondary install-entry" data-install-game type="button">Add to Home Screen</button>
         </div>
       </div>
     </section>
