@@ -104,6 +104,8 @@ dialog.gm::backdrop{background:#12291fd1}
 .gm .gm-pot small{position:absolute;right:2px;bottom:1px;font:800 10px/1 system-ui;color:#143329;background:#ffffffca;border-radius:2px}
 .gm .gm-plant{width:31px;height:31px;flex-shrink:0;vertical-align:middle}
 .gm .gm-pot .gm-plant{width:36px;height:36px}
+.gm .gm-preview .gm-plant{width:44px;height:44px}
+.gm .gm-repeat .gm-plant{background:var(--paper);border-radius:9px;padding:2px;box-sizing:border-box}
 .gm .gm-key,.gm .gm-legend{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;font-size:13px;color:#314d41}
 .gm .gm-key{margin:8px 0}
 .gm .gm-key svg{width:24px;height:24px}

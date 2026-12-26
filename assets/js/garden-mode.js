@@ -1,5 +1,5 @@
 import {gardenBoard,fitMix,measuredView} from './garden-fit.js';
-import {symbols} from './garden-art.js';
+import {cropSymbol,cropType} from './garden-art.js';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const range=n=>Array.from({length:n},(_,i)=>i);
@@ -7,8 +7,6 @@ const name=s=>[s.crop,s.variety].filter(Boolean).join(' · ');
 const option=(value,label,selected)=>`<option value="${esc(value)}" ${value===selected?'selected':''}>${esc(label)}</option>`;
 const button=(id,label,cls='',disabled=false)=>`<button type="button" data-gm="${id}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`;
 const localDate=()=>{const now=new Date();return new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);};
-const art=c=>/lettuce|salad/i.test(c.crop)?0:/basil|mint|spinach/i.test(c.crop)?1:/chard|beet|pepper|tomato/i.test(c.crop)?2:/chive|onion|garlic/i.test(c.crop)?3:4;
-const plant=c=>`<svg class="gm-plant" viewBox="0 0 50 50" aria-hidden="true"><use href="#garden-crop-${art(c)}"/></svg>`;
 const icon='<img width="33" height="33" src="/assets/branding/pip-head-transparent.webp" alt="">';
 const stages=['Keep','Plant','Review'];
 
@@ -98,7 +96,7 @@ function gardenScreen(button,persist){
 export function initGardenMode({request,context,refresh,navigate}){
  const dialog=document.createElement('dialog');
  dialog.className='gm';dialog.setAttribute('aria-label','Garden mode');
- dialog.innerHTML=`<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>${symbols}</defs></svg>
+ dialog.innerHTML=`<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs></defs></svg>
    <header>${icon}<div><strong>Garden mode</strong><small></small></div><button type="button" class="gm-awake"><span>Awake</span><i aria-hidden="true"></i></button>${button('close','Close','link')}</header>
    <div class="gm-screen"></div><div class="gm-message" role="status" aria-live="polite"></div>`;
  document.body.append(dialog);
@@ -114,6 +112,15 @@ export function initGardenMode({request,context,refresh,navigate}){
  let scope,view,tower,draft,step,panel,focused,brush,undo,date,board,mix,bright,note,notes,receipt,busy=false,generation=0;
  let storageOK=true,picker=null,lastSeed=null;
  const same=()=>scope&&scope.member===context()?.member&&scope.project===context()?.project;
+ // Share one drawing across every pot and variety. Add it on first use,
+ // including crops entered for the first time while the dialog is open.
+ const defs=lookup('defs');
+ function artwork(seed){
+  const type=cropType(seed),id='garden-crop-'+type;
+  if(!document.getElementById(id))defs.insertAdjacentHTML('beforeend',cropSymbol(type));
+  return '#'+id;
+ }
+ const plant=seed=>`<svg class="gm-plant" viewBox="0 0 50 50" aria-hidden="true"><use href="${artwork(seed)}"/></svg>`;
  const base=()=>'/api/pip/projects/'+encodeURIComponent(scope.project);
  const version=()=>({baseRevision:view.plan?.revision||0,fingerprint:view.fingerprint});
  const key=kind=>'hydropip:gardenDraft:'+JSON.stringify([scope.member,scope.project,kind]);
@@ -136,7 +143,7 @@ export function initGardenMode({request,context,refresh,navigate}){
   if(busy)return;
   wake.leave();
   generation++;picker=null;lastSeed=null;scope=null;view=null;notes=null;note=null;board=null;draft=null;receipt=null;undo=null;
-  screen.inert=false;dialog.close();screen.replaceChildren();notify('');lookup('header small').textContent='';
+  screen.inert=false;dialog.close();screen.replaceChildren();defs.replaceChildren();notify('');lookup('header small').textContent='';
  }
  function loadTower(n){
   tower=n;focused=null;undo=null;receipt=null;panel='';step=0;date=localDate();bright='';mix=[];
@@ -303,7 +310,7 @@ export function initGardenMode({request,context,refresh,navigate}){
    const c=filled.get(i);
    if(!c)return `<circle cx="${x(i)}" cy="${y(i)}" r=".75" fill="#c2cfbd"/>`;
    const r=c.spacing/2,conflict=board.conflict(i,c.spacing)!==undefined;
-   return `<g><title>${esc(board.label(i)+' '+name(c))}</title><circle cx="${x(i)}" cy="${y(i)}" r="${r}" fill="#deecd9" fill-opacity=".6" stroke="${conflict?'#ad3824':'#236146'}" stroke-width=".45" ${board.fixed.has(i)?'':'stroke-dasharray="1 .6"'}/><use href="#garden-crop-${art(c)}" x="${x(i)-r*.86}" y="${y(i)-r*.86}" width="${r*1.72}" height="${r*1.72}"/></g>`;
+   return `<g><title>${esc(board.label(i)+' '+name(c))}</title><circle cx="${x(i)}" cy="${y(i)}" r="${r}" fill="#deecd9" fill-opacity=".6" stroke="${conflict?'#ad3824':'#236146'}" stroke-width=".45" ${board.fixed.has(i)?'':'stroke-dasharray="1 .6"'}/><use href="${artwork(c)}" x="${x(i)-r*.86}" y="${y(i)-r*.86}" width="${r*1.72}" height="${r*1.72}"/></g>`;
   }).join('');
   const labels=range(view.shape.pots).map(i=>`<text x="${x(i)}" y="-1">${face(i)}</text>`).join('')+
     indices.filter(i=>i%view.shape.pots===0).map(i=>`<text x="-2" y="${y(i)+.8}">${level(i)}</text>`).join('');
@@ -494,7 +501,7 @@ export function initGardenMode({request,context,refresh,navigate}){
  function newSeed(){
   const address=board.label(picker.index);
   screen.innerHTML=`<form id="gm-new-packet" class="gm-content gm-picker">
-    <div><small>Tower ${tower} · Pot ${address}</small><h2>Add a new seed</h2></div>
+    <div class="gm-row"><div><small>Tower ${tower} · Pot ${address}</small><h2>Add a new seed</h2></div><span class="gm-preview"></span></div>
     <label>Crop<input name="crop" required maxlength="80" placeholder="Lettuce" value="${esc(picker.query.trim().slice(0,80))}"></label>
     <label>Variety (optional)<input name="variety" maxlength="120" placeholder="Little Gem"></label>
     <label>Mature spacing in inches (optional)<input name="spacing" type="number" inputmode="decimal" min="1" max="120" step="any" placeholder="From the seed packet"></label>
@@ -504,6 +511,11 @@ export function initGardenMode({request,context,refresh,navigate}){
    </form><footer>${button('cancelnew','Back','outline')}<button class="primary" type="submit" form="gm-new-packet">Save &amp; use in ${address}</button></footer>`;
   screen.scrollTop=0;notify('');
   const form=lookup('#gm-new-packet');
+  const preview=()=>{
+   lookup('.gm-preview').innerHTML=plant({crop:form.elements.crop.value,variety:form.elements.variety.value});
+  };
+  form.elements.crop.oninput=form.elements.variety.oninput=preview;
+  preview();
   form.onsubmit=e=>{e.preventDefault();void savePacket(form);};
   form.elements.crop.focus({preventScroll:true});
  }

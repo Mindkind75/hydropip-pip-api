@@ -4,6 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {createRequire} from 'node:module';
 import {gardenBoard,fitMix} from '../assets/js/garden-fit.js';
+import './garden-art-test.js';
 
 const out=fs.mkdtempSync(path.join(os.tmpdir(),'hp-garden-'));
 const base='http://127.0.0.1:4294';
@@ -204,6 +205,8 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
  await shot('notebook');await phone.start();
  await act('clear');await act('pot:28');await act('pot:15');await act('pot:12');
  assert.equal(await dialog.locator('.gm-pot.kept').count(),3);
+ assert.equal(await control('pot:28').locator('use').getAttribute('href'),'#garden-crop-pepper');
+ assert.equal(await control('pot:15').locator('use').getAttribute('href'),'#garden-crop-basil');
  await shot('keepers');
  await act('step:1');await act('mix');await input('bright').selectOption('A');
  for(const [id,q,h] of [[lettuce,9,'compact'],[basil,4,'upright']]){
@@ -215,7 +218,9 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
  await shot('mix');await act('fit');
  assert.equal(await dialog.locator('.gm-pot.new').count(),13);
  assert.equal(await dialog.locator('.gm-pot.clash').count(),0);
- await shot('layout');await act('spacing');await shot('spacing');await act('back');
+ await shot('layout');await act('spacing');await shot('spacing');
+ assert.equal(await dialog.locator('.gm-scale use[href="#garden-crop-pepper"]').count(),1);
+ await act('back');
  await act('step:2');assert.equal(await control('record').isDisabled(),true);
  await shot('review');await act('save');
  await dialog.getByText(/Draft saved/).waitFor();
@@ -343,6 +348,11 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
  assert.match(await vault.control('repeat').innerText(),/Little Gem/);
  await choose('newseed');
  const form=vault.dialog.locator('#gm-new-packet');
+ for(const [crop,type] of [['Detroit Dark Red Beets','beet'],['Carrot','carrot'],['New crop','sprout']]){
+  await form.locator('[name=crop]').fill(crop);
+  assert.equal(await form.locator('.gm-preview use').getAttribute('href'),'#garden-crop-'+type);
+  assert.equal(await vault.dialog.locator('symbol#garden-crop-'+type).count(),1);
+ }
  await form.locator('[name=crop]').fill('Lettuce');
  await form.locator('[name=variety]').fill('Buttercrunch');
  await form.locator('[name=spacing]').fill('7');
@@ -360,6 +370,9 @@ async function exerciseBrowser({project,p,t,request,getSeeds,initial,lettuce,bas
  await choose('pot:45');
  assert.match(await vault.control('repeat').innerText(),/Buttercrunch/);
  await vault.dialog.locator('.gm-family summary').click();
+ assert.equal(await vault.dialog.locator('.gm-family use[href="#garden-crop-lettuce"]').count(),3);
+ assert.equal(await vault.dialog.locator('#garden-crop-lettuce').count(),1);
+ assert.equal(await vault.control('repeat').locator('use').getAttribute('href'),'#garden-crop-lettuce');
  await vault.shot('seedtree');
  await search('seedsort').selectOption('recent');
  assert.match(await vault.dialog.locator('.gm-choice').first().innerText(),/Buttercrunch/);
