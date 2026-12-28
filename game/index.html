@@ -30,8 +30,8 @@
 <meta name="twitter:description" content="Grow seedlings in HydroPip towers, transplant them into garden beds, and serve your neighbors. Build your homestead with Pip.">
 <meta name="twitter:image" content="https://hydropip-pip-api.onrender.com/game/hydropip-growing-adventure-cover-v1.png">
 <meta name="twitter:image:alt" content="Pip harvests fresh vegetables on his lush HydroPip homestead beneath the Growing Adventure game title.">
-  <script type="module" crossorigin src="./assets/campaign-BqoJUJPv.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/campaign-BFh2q9gb.css">
+  <script type="module" crossorigin src="./assets/campaign-mcE0iEe5.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/campaign-EIRK0SUj.css">
 </head>
 <body>
 <main class="campaign-app">
@@ -95,9 +95,11 @@
     <aside id="interactionPanel" class="interaction-panel" aria-label="Selected farm object" hidden>
       <header>
         <div><span id="interactionKicker">Farm equipment</span><h2 id="interactionTitle">Hydro Tower 1</h2></div>
+        <button id="standOrders" class="stand-switch" type="button" hidden>Orders</button>
         <button id="closeInteraction" class="close-button" type="button" aria-label="Close equipment panel" title="Close">&#215;</button>
       </header>
       <p id="interactionSummary"></p>
+      <p id="fieldHint" hidden></p>
       <p id="adventureHint" hidden></p>
       <details id="harvestPlan" hidden>
         <summary>Who could use this?</summary>
@@ -113,7 +115,8 @@
 
     <aside id="orderDrawer" class="order-drawer" aria-label="Pip's Veg Stand orders" hidden>
       <header>
-        <div><span>Neighborhood market</span><h2>Pip's Veg Stand</h2></div>
+        <div><span>Pip's Veg Stand</span><h2 id="ordersTitle">Orders</h2></div>
+        <button id="manageStand" class="stand-switch" type="button">Upgrades</button>
         <button id="closeOrders" class="close-button" type="button" aria-label="Close market orders" title="Close">&#215;</button>
       </header>
       <p id="orderIntro" role="status" hidden></p>
@@ -121,7 +124,7 @@
       <button id="sellOrchardFruit" class="economy-command" type="button" hidden>Sell orchard crate</button>
       <div id="orderList" class="order-list"></div>
       <details id="marketOptions" class="market-options" open>
-      <summary>Order details &amp; market</summary>
+      <summary>Order details &amp; supplies</summary>
       <div id="mobileOrderDetails"></div>
       <button id="orderMarketUpgrade" class="economy-command order-market-upgrade" type="button">Next stand section</button>
       <button id="sellFarmEggs" class="economy-command" type="button" hidden>Sell eggs</button>
