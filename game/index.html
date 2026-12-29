@@ -30,8 +30,8 @@
 <meta name="twitter:description" content="Grow seedlings in HydroPip towers, transplant them into garden beds, and serve your neighbors. Build your homestead with Pip.">
 <meta name="twitter:image" content="https://hydropip-pip-api.onrender.com/game/hydropip-growing-adventure-cover-v1.png">
 <meta name="twitter:image:alt" content="Pip harvests fresh vegetables on his lush HydroPip homestead beneath the Growing Adventure game title.">
-  <script type="module" crossorigin src="./assets/campaign-CtJZrfpd.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/campaign-sGMfUOLn.css">
+  <script type="module" crossorigin src="./assets/campaign-D37RwtEo.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/campaign-CbfG6h5Y.css">
 </head>
 <body>
 <main class="campaign-app">
@@ -122,8 +122,9 @@
       </header>
       <p id="orderIntro" role="status" hidden></p>
       <div class="order-scroll">
-      <button id="sellFarmEggs" class="economy-command" type="button" hidden>Sell eggs</button>
-      <button id="sellOrchardFruit" class="economy-command" type="button" hidden>Sell orchard crate</button>
+      <button id="sellFarmEggs" class="economy-command" type="button" hidden>Stock eggs</button>
+      <button id="sellOrchardFruit" class="economy-command" type="button" hidden>Stock orchard fruit</button>
+      <div id="grocerLink"></div>
       <div id="orderList" class="order-list"></div>
       <details id="marketOptions" class="market-options" open>
       <summary>Order details &amp; supplies</summary>
@@ -177,7 +178,7 @@
       <div class="adventure-layout">
         <div class="adventure-map-view">
           <canvas width="660" height="430" aria-hidden="true"></canvas>
-          <p class="map-legend"><span><i></i> Pip</span><span id="destinationLegend"></span><span id="nextLegend" hidden><i></i> <b></b></span><span>Dashed trails are locked</span></p>
+          <p class="map-legend"><span><i></i> Pip</span><span id="destinationLegend"></span><span id="nextLegend" hidden><i></i> <b></b></span><span>? Undiscovered</span></p>
           <section id="mapGoal" class="map-goal" aria-label="Adventure tracker">
             <small>Adventure tracker</small>
             <strong></strong>
