@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102d21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HydroPip">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<link rel="icon" href="./pip-app-icon.png">
+<link rel="apple-touch-icon" href="./pip-icon-180.png">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>HydroPip Playtest · All areas open</title>
+  <script type="module" crossorigin src="./assets/field-index-C2snMMXZ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/field-index-BcowUSLh.css">
+</head>
+<body>
+<main class="campaign-app">
+  <header class="campaign-topbar">
+    <a class="brand-lockup" href="./" aria-label="HydroPip Growing Adventure home">
+      <img src="./story/pip.webp" alt="" width="42" height="42">
+      <div><span>HydroPip</span><strong>Growing Adventure</strong></div>
+    </a>
+
+    <div class="farm-stats" aria-label="Farm progress">
+      <div><i class="pip-art art-atlas" aria-hidden="true" style="background-position:0 0"></i><span>Coins</span><strong id="coinValue">45</strong></div>
+      <div><i class="pip-art art-atlas" aria-hidden="true" style="background-position:33.333% 0"></i><span>Level</span><strong id="levelValue">1</strong></div>
+      <div class="xp-stat"><span>XP</span><strong id="xpValue">0 / 35</strong><i><b id="xpFill"></b></i></div>
+      <div><i class="pip-art art-atlas" aria-hidden="true" style="background-position:66.667% 0"></i><span>Chapter</span><strong id="chapterValue">1 / 3</strong></div>
+    </div>
+
+    <div class="header-actions">
+      <button id="reefClock" type="button" title="Pip’s Cottage and Beyond the Reef" aria-label="Travel to Pip’s Cottage or Beyond the Reef">9:00 am</button>
+      <button id="exitFullscreen" class="icon-button" type="button" aria-label="Exit full screen and pause" title="Exit full screen" hidden>&#215;</button>
+      <button id="settingsButton" class="icon-button" type="button" aria-label="Open settings" title="Settings">AA</button>
+      <button id="soundButton" class="icon-button" type="button" aria-label="Mute sound" title="Mute sound">&#9835;</button>
+      <button id="pauseButton" class="icon-button" type="button" aria-label="Pause game" title="Pause game">&#8545;</button>
+    </div>
+  </header>
+
+  <section class="farm-stage" id="farmStage" aria-label="Pip's persistent HydroPip homestead">
+    <div id="campaignScene" class="campaign-scene" tabindex="0" aria-label="Three-dimensional market garden"></div>
+    <button id="saveWarning" class="save-warning" type="button" hidden>Progress not saved. Open recovery</button>
+
+    <button id="objectiveBar" class="objective-bar" type="button" aria-expanded="false" aria-controls="taskDrawer">
+      <span id="objectiveChapter">Chapter 1</span>
+      <i id="goalArt" aria-hidden="true"></i>
+      <strong id="objectiveTitle">Bring the tower online</strong>
+      <span id="objectiveProgress">Open tasks</span>
+    </button>
+
+    <aside id="homesteadDrawer" class="task-drawer homestead-drawer" aria-label="Homestead goals" hidden></aside>
+    <aside id="taskDrawer" class="task-drawer" aria-label="Farm tasks" hidden>
+      <header>
+        <div><span id="taskChapter">Chapter 1</span><h2 id="taskTitle">Restore the Homestead</h2></div>
+        <button id="closeTasks" class="close-button" type="button" aria-label="Close tasks" title="Close">&#215;</button>
+      </header>
+      <p id="taskStory" class="task-story">Pip: One good tower is enough to bring this garden back.</p>
+      <ol class="grow-steps" id="taskGrow" aria-label="First harvest steps" hidden></ol>
+      <p id="taskNextStep" class="task-story"></p>
+      <section class="primary-task">
+        <span>Primary task</span>
+        <strong id="primaryTaskTitle">Repair Tower 1</strong>
+        <p id="primaryTaskDetail">Repair Tower 1 for free.</p>
+        <ul id="taskMilestones" class="task-milestones" aria-label="Task progress"></ul>
+        <p id="taskMarketStep" hidden></p>
+        <div id="taskUpgradeOptions" class="choice-actions" aria-label="Capacity upgrade choices" hidden></div>
+        <div class="task-reward" id="primaryTaskReward">15 coins + 15 XP</div>
+        <p id="nextFarmUnlock" class="next-unlock"></p>
+      </section>
+      <section class="task-list" aria-label="Chapter task list">
+        <div id="chapterTaskList"></div>
+      </section>
+      <button id="focusTaskButton" class="primary-command" type="button">Show next step</button>
+    </aside>
+
+    <aside id="interactionPanel" class="interaction-panel" aria-label="Selected farm object" hidden>
+      <header>
+        <div><span id="interactionKicker">Farm equipment</span><h2 id="interactionTitle">Hydro Tower 1</h2></div>
+        <button id="standOrders" class="stand-switch" type="button" hidden>Orders</button>
+        <button id="closeInteraction" class="close-button" type="button" aria-label="Close equipment panel" title="Close">&#215;</button>
+      </header>
+      <p id="interactionSummary"></p>
+      <p id="fieldHint" hidden></p>
+      <p id="adventureHint" hidden></p>
+      <details id="harvestPlan" hidden>
+        <summary>Who could use this?</summary>
+        <div id="harvestUses"></div>
+        <button type="button" id="keepHarvest">Keep for later · Harvest Rack</button>
+      </details>
+      <div id="interactionContent" class="interaction-content"></div>
+      <details id="systemFieldNotes" class="system-notes equipment-field-notes" hidden>
+        <summary>Field notes</summary>
+        <div data-field-notes-body></div>
+      </details>
+    </aside>
+
+    <aside id="orderDrawer" class="order-drawer" aria-label="Pip's Veg Stand orders" hidden>
+      <header>
+        <div><span>Pip's Veg Stand</span><h2 id="ordersTitle">Orders</h2></div>
+        <button id="manageStand" class="stand-switch" type="button">Upgrades</button>
+        <button id="closeOrders" class="close-button" type="button" aria-label="Close market orders" title="Close">&#215;</button>
+      </header>
+      <p id="orderIntro" role="status" hidden></p>
+      <div class="order-scroll">
+      <button id="sellFarmEggs" class="economy-command" type="button" hidden>Sell eggs</button>
+      <button id="sellOrchardFruit" class="economy-command" type="button" hidden>Sell orchard crate</button>
+      <div id="orderList" class="order-list"></div>
+      <details id="marketOptions" class="market-options" open>
+      <summary>Order details &amp; supplies</summary>
+      <div id="mobileOrderDetails"></div>
+      <button id="orderMarketUpgrade" class="economy-command order-market-upgrade" type="button">Next stand section</button>
+      <div class="rack-summary"><span>Harvest Rack</span><strong id="rackSummary">Empty</strong></div>
+      </details>
+      <details id="standUpgrades" class="stand-upgrades" hidden>
+        <summary id="standUpgradeSummary">Stand upgrades</summary>
+        <p>Optional. Benefits apply to new visits. Reserved customers still stay until you finish.</p>
+        <div id="standUpgradeList"></div>
+      </details>
+      </div>
+      <div id="mobileOrderAction" class="mobile-order-action" hidden></div>
+    </aside>
+
+    <button id="marketChip" class="market-chip" type="button" aria-live="polite" aria-atomic="true" hidden>
+      <i id="orderArt" aria-hidden="true"></i>
+      <span id="marketChipCustomer">Market</span>
+      <strong id="marketChipDemand">No orders</strong>
+    </button>
+
+    <div id="carryChip" class="carry-chip" hidden>
+      <span id="carryKind">Starter</span><strong id="carryContents">Lettuce</strong>
+    </div>
+
+    <div id="campaignMessage" class="campaign-message" role="status" aria-live="polite">The homestead is ready.</div>
+
+    <button id="cameraMenuButton" class="camera-menu-button" type="button" aria-label="Camera controls" aria-expanded="false" aria-controls="cameraTools">View</button>
+    <div id="cameraTools" class="camera-tools" role="group" aria-label="Camera controls">
+      <button id="fullscreenButton" type="button" aria-label="Full screen options" title="Full screen"><span aria-hidden="true">&#9974;</span><span class="camera-tool-label">Full screen</span></button>
+      <button id="fallsView" type="button" aria-pressed="false" aria-label="View Cedar Falls" title="View Cedar Falls"><span aria-hidden="true">&#8776;</span><span class="camera-tool-label">Cedar Falls</span></button>
+      <button id="adventureMap" type="button" aria-label="Open adventure map" title="Adventure map" aria-haspopup="dialog" aria-controls="adventureDialog"><span aria-hidden="true">&#9873;</span><span class="camera-tool-label">Adventure map</span></button>
+      <button id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out"><span aria-hidden="true">&#8722;</span><span class="camera-tool-label">Zoom out</span></button>
+      <button id="recenter" type="button" aria-label="Recenter camera on Pip" title="Recenter on Pip"><span aria-hidden="true">&#9678;</span><span class="camera-tool-label">Recenter on Pip</span></button>
+      <button id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in"><span aria-hidden="true">&#43;</span><span class="camera-tool-label">Zoom in</span></button>
+    </div>
+
+    <dialog id="spendDialog" class="adventure-dialog" aria-labelledby="spendTitle" aria-describedby="spendReason">
+      <h3 id="spendTitle">Save it for your goal?</h3>
+      <p id="spendReason"></p>
+      <form method="dialog" class="map-actions">
+        <button value="keep" autofocus>Keep it</button><button value="continue">Continue</button>
+      </form>
+    </dialog>
+    <dialog id="adventureDialog" class="adventure-dialog" aria-labelledby="adventureTitle">
+      <header>
+        <h2 id="adventureTitle">Adventure map</h2>
+        <button type="button" id="mapClose" class="close-button" aria-label="Close adventure map" autofocus>&#215;</button>
+      </header>
+      <div class="adventure-layout">
+        <div class="adventure-map-view">
+          <canvas width="660" height="430" aria-hidden="true"></canvas>
+          <p class="map-legend"><span><i></i> Pip</span><span id="destinationLegend"></span><span id="nextLegend" hidden><i></i> <b></b></span><span>Dashed trails are locked</span></p>
+          <section id="mapGoal" class="map-goal" aria-label="Adventure tracker">
+            <small>Adventure tracker</small>
+            <strong></strong>
+            <p></p>
+            <div class="map-actions"><button type="button" id="mapNext"></button><button type="button" id="mapUntrack">Stop tracking</button><button type="button" id="mapResume" hidden></button></div>
+          </section>
+        </div>
+        <div class="adventure-destinations">
+          <section class="map-stop" aria-labelledby="mapStopTitle">
+            <h3 id="mapStopTitle"></h3>
+            <p id="mapStopDescription"></p>
+            <p id="mapLock"></p>
+            <div class="map-actions">
+              <button type="button" id="mapWalk"></button>
+              <button type="button" id="mapTrack">Track only</button>
+            </div>
+          </section>
+          <div id="adventureStops" role="group" aria-label="Places to visit"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <aside id="landscapeNotice" class="landscape-notice" role="status" hidden>
+      <span id="landscapeNoticeText">Rotate for a wider farm.</span>
+      <button id="landscapeOptions" type="button" aria-label="Open landscape and full screen options" title="Full screen options">&#9974;</button>
+      <button id="dismissLandscapeNotice" type="button" aria-label="Dismiss landscape suggestion" title="Dismiss">&#215;</button>
+    </aside>
+
+    <section id="displayOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="displayTitle" hidden>
+      <div class="settings-panel display-panel">
+        <header><h2 id="displayTitle">Landscape play</h2><button id="closeDisplay" class="close-button" type="button" aria-label="Close full screen options" title="Close">&#215;</button></header>
+        <div class="display-content">
+          <p id="displayMessage"></p>
+          <p id="displayInstructions"></p>
+          <ol id="installSteps" class="install-steps" hidden></ol>
+          <p id="displaySaveNote" hidden>A Home Screen app may have a separate farm. Export a backup in Settings before switching.</p>
+          <button id="installGame" class="primary-command" type="button" hidden>Install game</button>
+          <button id="enterFullscreen" class="primary-command" type="button">Full screen</button>
+          <button id="displayBackup" class="display-secondary" type="button" hidden>Open backup settings</button>
+          <button id="keepWindowed" class="display-secondary" type="button">Keep playing here</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="welcomeOverlay" role="dialog" aria-modal="true" aria-label="Pip’s Growing Adventure" hidden>
+      <div class="opening-poster">
+        <picture>
+          <source media="(max-aspect-ratio: 4/5)" srcset="./story/portrait.webp">
+          <img src="./story/cover.webp" alt="Pip’s Growing Adventure. Pip walks to his farm with his lunch tin." fetchpriority="high">
+        </picture>
+        <div class="opening-actions">
+          <button id="watchOpening" type="button"><span aria-hidden="true">▶</span> Start adventure</button>
+          <button id="beginCampaign" type="button">Skip to farm</button>
+          <button id="chooseFarm" type="button" hidden>Continue my farm</button>
+          <p role="status" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pauseOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+      <div class="pause-panel">
+        <span>Farm paused</span>
+        <h2 id="pauseTitle">Your crops are safe.</h2>
+        <p id="pauseReason">Campaign progress has been saved.</p>
+        <button id="resumeButton" class="primary-command" type="button">Resume</button>
+        <button class="display-secondary" id="reefRoutes" type="button">Cottage &amp; Beyond the Reef</button>
+        <button class="display-secondary" id="breakdanceButton" type="button" hidden>Watch Pip breakdance</button>
+        <button class="display-secondary" id="storyBook">Pip’s storybook</button>
+        <button class="display-secondary" id="replayOpening">Watch the opening</button>
+        <button class="display-secondary" id="myFarms">My farms · Start over</button>
+        <button class="display-secondary" data-install-game type="button">Add to Home Screen</button>
+        <a id="leaveGame" class="display-secondary" href="https://www.hydropip.com/">Return to HydroPip</a>
+      </div>
+    </section>
+
+    <section id="chapterOverlay" class="modal-overlay chapter-overlay" role="dialog" aria-modal="true" aria-labelledby="chapterResultTitle" hidden>
+      <div class="chapter-panel">
+        <div class="chapter-reward-art" id="chapterRewardArt">
+          <img src="./assets/pip-pro-celebration-transparent-IQLOdfWW.webp" alt="Pro Pip cheering with confetti">
+        </div>
+        <div class="chapter-copy">
+          <span id="chapterResultKicker">Chapter complete</span>
+          <h2 id="chapterResultTitle">The Homestead is growing.</h2>
+          <p id="chapterResultSummary">The first tower and Veg Stand are back in business.</p>
+          <div class="chapter-rewards" aria-label="Chapter rewards">
+            <div><span>Coins</span><strong id="chapterCoins">+40</strong></div>
+            <div><span>XP</span><strong id="chapterXp">+35</strong></div>
+            <div><span>Unlocked</span><strong id="chapterUnlock">Farm Expansion</strong></div>
+          </div>
+          <button id="continueChapter" class="primary-command" type="button">Continue</button>
+          <a class="real-build-link" data-real-build="chapter" href="https://hydropip-pip-api.onrender.com/track-start.html" target="_blank" rel="noopener noreferrer">Build a real HydroPip &#8599;</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="settingsOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+      <div class="settings-panel">
+        <header><div><span>Player settings</span><h2 id="settingsTitle">Accessibility, sound and privacy</h2></div><button id="closeSettings" class="close-button" type="button" aria-label="Close settings" title="Close">&#215;</button></header>
+        <label class="setting-row"><span><strong>Pip's first-grow guide</strong></span><input id="pipCoachSetting" type="checkbox"></label>
+        <label class="setting-row"><span><strong>Story conversations</strong><small>Off sends new scenes straight to Pip’s storybook in Pause.</small></span><input id="storySetting" type="checkbox"></label>
+        <label class="setting-row"><span><strong>High contrast UI</strong><small>Strengthens panel edges and warning states.</small></span><input id="highContrastSetting" type="checkbox"></label>
+        <label class="setting-row"><span><strong>Reduce motion</strong><small>Limits camera travel, particles, and crop movement.</small></span><input id="reducedMotionSetting" type="checkbox"></label>
+        <label class="setting-row"><span><strong>Share anonymous game counts</strong><small>Helps us count game opens, starts, first harvests, first sales and HydroPip link clicks. No name, email, farm save or device ID is sent. You can turn this off anytime.</small></span><input id="analyticsSetting" type="checkbox"></label>
+        <p class="build-version"><a href="/privacy.html" target="_blank" rel="noopener noreferrer">How HydroPip handles game data</a></p>
+        <label class="volume-row"><span><strong>Music</strong><output id="musicValue">22%</output></span><input id="musicSetting" type="range" min="0" max="100" step="5"></label>
+        <label class="volume-row"><span><strong>Effects</strong><output id="effectsValue">68%</output></span><input id="effectsSetting" type="range" min="0" max="100" step="5"></label>
+        <div class="save-recovery">
+          <p id="saveStatus" role="status">Progress saved in this browser</p>
+          <button id="reloadSavedFarm" class="secondary-command" type="button" hidden>Reload newer saved farm</button>
+          <div class="launch-actions"><button id="retrySave" class="secondary-command" type="button">Retry save</button><button id="exportSave" class="secondary-command" type="button">Export farm</button><button id="importSave" class="secondary-command" type="button">Restore farm</button></div>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+          <p id="importStatus" role="status" aria-live="polite"></p>
+          <div id="restoreConfirmation" hidden><p id="restoreSummary"></p><div class="launch-actions"><button id="cancelRestore" class="secondary-command" type="button">Keep current farm</button><button id="confirmRestore" class="danger-command" type="button">Replace farm</button></div></div>
+          <details class="system-notes"><summary>Backup recovery</summary><p>Farms stay in this browser, not an online account. Export a backup before changing devices or clearing browser data.</p><button id="exportRecovery" class="secondary-command" type="button">Download pre-restore farm</button><button id="exportLastGood" class="secondary-command" type="button">Download previous autosave</button></details>
+        </div>
+        <div class="launch-tools">
+          <button class="secondary-command" data-install-game type="button">Add to Home Screen</button>
+          <a class="real-build-link" data-real-build="settings" href="https://hydropip-pip-api.onrender.com/track-start.html" target="_blank" rel="noopener noreferrer">Build a real HydroPip &#8599;</a>
+          <button id="reportProblem" class="secondary-command" type="button">Report a problem</button>
+          <div id="feedbackForm" hidden>
+            <label for="reportNotes">What happened?</label><textarea id="reportNotes" rows="4" maxlength="1500" placeholder="What were you doing, and what went wrong?"></textarea>
+            <details class="system-notes"><summary>Review report details</summary><pre id="reportPreview"></pre></details>
+            <p>Email opens a draft to info@hydropip.com for you to review and send. No farm backup is attached.</p>
+            <div class="launch-actions"><a id="emailReport" class="secondary-command" href="mailto:info@hydropip.com">Email report</a><button id="downloadReport" class="secondary-command" type="button">Download report</button></div>
+          </div>
+          <p class="build-version">Preview <span id="gameVersion"></span></p>
+        </div>
+        <div class="settings-actions"><button id="resetFarm" type="button">Reset farm</button><button id="settingsDone" class="primary-command" type="button">Done</button></div>
+      </div>
+    </section>
+
+    <section id="resetOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="resetTitle" hidden>
+      <div class="confirm-panel">
+        <span>Permanent action</span><h2 id="resetTitle">Start a new homestead?</h2>
+        <p>This removes your farm, coins, XP, crops, tasks, homestead projects, and crop mastery.</p>
+        <div><button id="cancelReset" type="button">Keep farm</button><button id="confirmReset" class="danger-command" type="button">Reset farm</button></div>
+      </div>
+    </section>
+  </section>
+
+  <nav class="campaign-controls" aria-label="Farm movement controls">
+    <div id="thumbstick" aria-label="Drag to move Pip"><i></i></div>
+    <button data-move="left" type="button" aria-label="Move left" title="Move left">&#8592;</button>
+    <button data-move="up" type="button" aria-label="Move up" title="Move up">&#8593;</button>
+    <button data-move="down" type="button" aria-label="Move down" title="Move down">&#8595;</button>
+    <button data-move="right" type="button" aria-label="Move right" title="Move right">&#8594;</button>
+    <button id="actionButton" class="action-button" type="button">Inspect</button>
+    <button id="homesteadButton" class="homestead-button" type="button" aria-controls="homesteadDrawer" aria-expanded="false" hidden>Goals</button>
+  </nav>
+</main>
+<dialog id="farmInUse" class="adventure-dialog" closedby="none" aria-labelledby="sessionHeading" aria-describedby="sessionNote">
+  <small>Farm protection</small>
+  <h2 id="sessionHeading">Your farm is open in another tab</h2>
+  <p id="sessionNote">Keep playing in the original tab. To play here, close the other game first, then reload your saved farm.</p>
+  <button type="button" id="exportSession" hidden>Export this session</button>
+  <button type="button" id="reloadSession">Reload saved farm</button>
+</dialog>
+</body>
+</html>
