@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · HydroPip</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#102f28;color:#183e34;font:1rem/1.55 system-ui;display:grid;min-height:100svh;place-items:center;padding:18px}
+main{width:min(100%,26rem);background:#fff9e8;border-top:6px solid #efbd53;border-radius:22px;padding:clamp(20px,5vw,36px)}
+strong{color:#42714e;letter-spacing:.12em;font-size:.8rem}h1{margin:.25em 0 .8em;line-height:1.15}details{margin-top:1rem}summary{cursor:pointer;font-weight:600}input,button{font:inherit;width:100%;padding:.8em;border-radius:12px;border:1px solid #6c8279}label{display:block;margin:1em 0 .35em}button{background:#156049;color:white;font-weight:700;cursor:pointer;border:none}input+button{margin-top:.75em}button:disabled{opacity:.6}#notice{color:#8e3928;margin-bottom:0}#notice:empty{display:none}
+</style></head><body>
+<main><strong>HYDROPIP · ADMIN</strong><h1>Welcome back</h1>
+<button id="pass" type="button">Sign in with a passkey</button>
+<details><summary>Use a recovery key</summary>
+<form id="access" method="post"><label for="key">Admin recovery key</label>
+<input id="key" type="password" required maxlength="512" autocomplete="off" spellcheck="false">
+<button>Sign in</button></form></details><p role="alert" id="notice"></p></main>
+<script>
+const key=document.getElementById('key'),pass=document.getElementById('pass'),notice=document.getElementById('notice');
+for(const name of ['hydropipControlAdminKey','hydropipBetaAdminKey','pipReviewAdminKey']) {
+  try { sessionStorage.removeItem(name) } catch {}
+}
+async function post(path, payload={}, secret='') {
+  const headers={'Content-Type':'application/json'};
+  if(secret) headers.Authorization='Bearer '+secret;
+  const r=await fetch('/api/pip/admin/'+path,{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers,body:JSON.stringify(payload)});
+  if(!r.ok) throw Error(r.status===429?'throttle':'failed');
+  return r.json();
+}
+async function signIn(action){
+  notice.textContent='';
+  document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try { await action(); location.reload() }
+  catch(e){notice.textContent=e.message==='throttle'?'Too many attempts. Try again in a minute.':'Sign-in didn’t complete. Try again or use your recovery key.'}
+  finally{key.value=''; document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+document.getElementById('access').onsubmit=e=>{
+  e.preventDefault();
+  const value=key.value.trim();key.value='';
+  if(value)signIn(()=>post('session/key',{},value));
+};
+const decode=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+const encode=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+pass.onclick=()=>signIn(async()=>{
+  const {options,flowId}=await post('passkeys/authenticate/options');
+  options.challenge=decode(options.challenge);
+  for(const item of options.allowCredentials||[])item.id=decode(item.id);
+  const c=await navigator.credentials.get({publicKey:options}), a=c.response;
+  const response={id:c.id,rawId:encode(c.rawId),type:c.type,clientExtensionResults:c.getClientExtensionResults(),response:{
+    authenticatorData:encode(a.authenticatorData),signature:encode(a.signature),clientDataJSON:encode(a.clientDataJSON),
+    ...(a.userHandle?{userHandle:encode(a.userHandle)}:{})}};
+  await post('passkeys/authenticate/verify',{flowId,response});
+});
+if(!window.PublicKeyCredential){pass.hidden=true;document.querySelector('details').open=true}
+</script></body></html>

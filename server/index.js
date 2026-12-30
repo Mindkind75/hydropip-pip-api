@@ -2,6 +2,7 @@ import {getTowerPlan,previewTowerPlan,saveTowerPlan,mapExistingCrop,confirmTower
 import { routeConversation, claimChatExchange, finishChatExchange, getChatExchange, messagePage, moveExchange, previewConversationOrganization } from './conversationMemory.js';
 import { getGrowResources, saveGrowBuild, saveNutrientDraft, previewNutrientBatch, saveNutrientBatch, deleteNutrientBatch, growUnderstanding } from './growResources.js';
 import "dotenv/config";
+import { adminDocument, adminInput, adminOrigin, budget } from './gameSecurity.js';
 import { checkDatabaseTls } from "./databaseTls.js";
 import express from "express";
 import { installPipVoice, voiceEnabled } from './pipVoice.js';
@@ -19,7 +20,7 @@ import { retrieveHydroPipContext } from "./ragStore.js";
 import {
   ADMIN_SESSION_COOKIE,
   adminKeyRequestAllowed,
-  adminRequestAllowed,
+  adminRequestAllowed, adminSessionFromRequest, adminSessionTtlSeconds, revokeAdminSession,
   bridgeRequestAllowed,
   growthReportRequestAllowed,
   issueAdminSession,
@@ -140,14 +141,19 @@ const chatHits = new Map();
 const betaApplicationHits = new Map();
 const feedbackHits = new Map();
 const conversionHits = new Map();
-const gameEventHits = new Map();
+const gameEventRateLimit = budget('game_event', 60);
+const keyProbeBudget = budget('admin_auth', 12);
 const sessionExchangeHits = new Map();
 const exchangeNonces = new Map();
-const adminPasskeyHits = new Map();
+const loginBudget = budget('admin_login', 20);
 const slowRequestMs = Math.max(250, Number(process.env.PIP_SLOW_REQUEST_MS || 2000));
 
 app.use((req, res, next) => {
-  const requestId = String(req.headers["x-request-id"] || randomUUID()).slice(0, 128);
+  const requestId = randomUUID();
+  if (process.env.NODE_ENV === "production" && !req.secure &&
+      (process.env.RENDER === 'true' || !["127.0.0.1","::1","::ffff:127.0.0.1"].includes(req.socket.remoteAddress))) {
+    return res.status(403).json({error:"https_required"});
+  }
   const startedAt = Date.now();
   req.requestId = requestId;
   res.set("X-Request-Id", requestId);
@@ -155,6 +161,7 @@ app.use((req, res, next) => {
   res.set("Referrer-Policy", "strict-origin-when-cross-origin");
   let policyPath = req.path;
   try { policyPath = path.posix.normalize(decodeURIComponent(policyPath).replaceAll("\\", "/")); } catch { /* Invalid paths are rejected below. */ }
+  policyPath = policyPath.toLowerCase();
   const gameRequest = policyPath === "/game" || policyPath.startsWith("/game/");
   const voicePage = voiceEnabled() && ['/pip.html', '/pip'].includes(policyPath);
   res.set("Permissions-Policy", gameRequest ? "camera=(), microphone=(), geolocation=(), payment=(), fullscreen=(self)" : 'camera=(self), microphone=' + (voicePage ? '(self)' : '()') + ', geolocation=()');
@@ -199,6 +206,13 @@ app.use(
     }
   })
 );
+// Apply narrow budgets before buffering bodies on public and sign-in routes.
+app.use('/api/pip/game-events', gameEventRateLimit, express.json({limit:256, inflate:false}));
+app.use(['/api/pip/admin','/api/pip/knowledge/search'], adminOrigin, (req,res,next) =>
+  adminSessionFromRequest(req) ? next() : keyProbeBudget(req,res,next));
+app.use(['/api/pip/admin/session','/api/pip/admin/passkeys'], loginBudget, requireAdminNetwork,
+  express.json({limit:'32kb',inflate:false}), adminInput);
+app.use('/api/pip/session/exchange', budget('bridge',120), express.json({limit:'32kb',inflate:false}));
 app.use(express.json({ limit: process.env.PIP_JSON_BODY_LIMIT || "8mb" }));
 app.get("/data/nutrient-programs.json", (_req, res) => res.status(404).json({ error: "not_found" }));
 
@@ -213,6 +227,8 @@ app.use((req, res, next) => {
   let requestPath;
   try {
     requestPath = decodeURIComponent(req.path).toLowerCase();
+    if (/[\\:\x00-\x1f]/.test(requestPath) || /(?:^|\/)\.{1,2}(?:\/|$)/.test(requestPath)) throw Error();
+    requestPath = path.posix.normalize(requestPath);
   } catch {
     res.status(400).json({ error: "invalid_path" });
     return;
@@ -224,7 +240,7 @@ app.use((req, res, next) => {
     || requestPath.startsWith("/node_modules/")
     || requestPath.startsWith("/wix-")
     || /(?:^|\/)\.[^/]+/.test(requestPath)
-    || /\.(?:zip|env|log|sql|bak|tmp|md|ya?ml)$/i.test(requestPath)
+    || /\.(?:zip|env|log|sql|bak|tmp|md|ya?ml|map|pem|key|p12|pfx|sqlite3?|db|dump|old|config|lock|ps1)$/i.test(requestPath)
     || /^\/(?:package(?:-lock)?\.json|pnpm-lock\.yaml)$/i.test(requestPath);
   if (blocked) {
     res.set("Cache-Control", "no-store");
@@ -255,6 +271,15 @@ for (const [route, file] of publicPageRoutes) {
 
 app.get(["/signup", "/signup.html"], (_req, res) => res.redirect(302, "/join"));
 
+// Only the explicit sign-in routes may serve these documents, including aliases.
+app.use((req,res,next) => {
+  const file = path.posix.basename(decodeURIComponent(req.path)).replace(/[ .]+$/g,'');
+  if (/^(admin-control-center|beta-admin|pip-review-admin)\.html$/i.test(file) ||
+      /^(hydropip.*(farm|autosave|reporter).*|.*(credentials|service-account).*)\.json$/i.test(file)) {
+    return res.set("Cache-Control","no-store").status(404).end();
+  }
+  next();
+});
 app.use(express.static(rootDir, {
   setHeaders(res, filePath) {
     const extension = path.extname(filePath).toLowerCase();
@@ -287,12 +312,12 @@ app.post("/api/pip/conversions", conversionRateLimit, async (req, res, next) => 
   }
 });
 
-app.post("/api/pip/game-events", gameEventRateLimit, async (req, res, next) => {
+app.post("/api/pip/game-events", async (req, res, next) => {
   try {
     if (!serviceOrigins.has(req.get("origin"))) return res.status(403).json({ error: "origin_denied" });
     if (!req.is("application/json")) return res.status(415).json({ error: "json_required" });
     const name = req.body?.name;
-    if (Object.keys(req.body || {}).length !== 1 || typeof name !== "string" || !(await recordGameEvent(name))) {
+    if (Object.keys(req.body || {}).length !== 1 || typeof name !== "string" || !/^[a-z_]{1,40}$/.test(name) || !(await recordGameEvent(name))) {
       return res.status(400).json({ error: "invalid_game_event" });
     }
     res.status(202).json({ recorded: true });
@@ -412,7 +437,7 @@ app.get("/api/pip/admin/passkeys/status", async (_req, res, next) => {
   }
 });
 
-app.post("/api/pip/admin/session/key", adminPasskeyRateLimit, requireAdminRecoveryKey, async (_req, res, next) => {
+app.post("/api/pip/admin/session/key", requireAdminRecoveryKey, async (_req, res, next) => {
   try {
     setAdminSessionCookie(res);
     res.json({ authenticated: true, ...(await adminPasskeyStatus()) });
@@ -421,12 +446,13 @@ app.post("/api/pip/admin/session/key", adminPasskeyRateLimit, requireAdminRecove
   }
 });
 
-app.post("/api/pip/admin/session/logout", (_req, res) => {
+app.post("/api/pip/admin/session/logout", (req, res) => {
+  revokeAdminSession(req);
   clearAdminSessionCookie(res);
   res.json({ locked: true });
 });
 
-app.post("/api/pip/admin/passkeys/register/options", adminPasskeyRateLimit, requireAdminRecoveryKey, async (_req, res, next) => {
+app.post("/api/pip/admin/passkeys/register/options", requireAdminRecoveryKey, async (_req, res, next) => {
   try {
     res.json(await beginAdminPasskeyRegistration());
   } catch (error) {
@@ -434,7 +460,7 @@ app.post("/api/pip/admin/passkeys/register/options", adminPasskeyRateLimit, requ
   }
 });
 
-app.post("/api/pip/admin/passkeys/register/verify", adminPasskeyRateLimit, requireAdminRecoveryKey, async (req, res, next) => {
+app.post("/api/pip/admin/passkeys/register/verify", requireAdminRecoveryKey, async (req, res, next) => {
   try {
     const result = await finishAdminPasskeyRegistration(req.body || {});
     setAdminSessionCookie(res);
@@ -444,7 +470,7 @@ app.post("/api/pip/admin/passkeys/register/verify", adminPasskeyRateLimit, requi
   }
 });
 
-app.post("/api/pip/admin/passkeys/authenticate/options", adminPasskeyRateLimit, requireAdminNetwork, async (_req, res, next) => {
+app.post("/api/pip/admin/passkeys/authenticate/options", requireAdminNetwork, async (_req, res, next) => {
   try {
     res.json(await beginAdminPasskeyAuthentication());
   } catch (error) {
@@ -452,7 +478,7 @@ app.post("/api/pip/admin/passkeys/authenticate/options", adminPasskeyRateLimit, 
   }
 });
 
-app.post("/api/pip/admin/passkeys/authenticate/verify", adminPasskeyRateLimit, requireAdminNetwork, async (req, res, next) => {
+app.post("/api/pip/admin/passkeys/authenticate/verify", requireAdminNetwork, async (req, res, next) => {
   try {
     const result = await finishAdminPasskeyAuthentication(req.body || {});
     setAdminSessionCookie(res);
@@ -1448,7 +1474,15 @@ app.post("/api/pip/chat", async (req, res, next) => {
 });
 
 app.use((error, _req, res, _next) => {
-  if (error.code !== "pip_cors_origin_denied") console.error(error);
+  if (res.headersSent) return _next(error);
+  const status = Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : 500;
+  if (status >= 500) console.error({event:'service_error',requestId:_req.requestId,status});
+  if (status >= 500 || error.type || /^(?:\/api\/pip\/(?:admin|game-events|session)|\/game)(?:\/|$)/i.test(_req.path)) {
+    return res.set("Cache-Control","no-store").status(status).json({
+      error: status >= 500 ? 'service_unavailable' : 'request_rejected',
+      message: status >= 500 ? 'Please try again later.' : 'The request could not be completed.'
+    });
+  }
   res.status(error.statusCode || 500).json({
     error: error.code === "pip_cors_origin_denied" ? "cors_origin_denied" : error.statusCode && error.code ? error.code : "pip_error",
     message: error.statusCode ? error.message : "Pip hit a server-side issue. Check the backend logs."
@@ -1585,7 +1619,7 @@ function requireGrowthReporter(req, res, next) {
 
 function requireAdminRecoveryKey(req, res, next) {
   if (!adminKeyRequestAllowed(req)) {
-    res.status(401).json({ error: "admin_key_required", message: "Enter the Render PIP_ADMIN_KEY to recover or enroll this device." });
+    res.status(401).json({ error: "admin_key_required", message: "Sign-in was unsuccessful." });
     return;
   }
   requireAdminNetwork(req, res, next);
@@ -1608,10 +1642,7 @@ function requireAdminNetwork(req, res, next) {
 function setAdminSessionCookie(res) {
   const token = issueAdminSession();
   if (!token) throw Object.assign(new Error("PIP_ADMIN_KEY is not configured"), { statusCode: 503, code: "admin_session_unavailable" });
-  const configured = Number(process.env.PIP_ADMIN_SESSION_TTL_SECONDS);
-  const ttlSeconds = Number.isFinite(configured)
-    ? Math.max(300, Math.min(7 * 24 * 60 * 60, Math.floor(configured)))
-    : 8 * 60 * 60;
+  const ttlSeconds = adminSessionTtlSeconds();
   res.cookie(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -1630,19 +1661,6 @@ function clearAdminSessionCookie(res) {
   });
 }
 
-function adminPasskeyRateLimit(req, res, next) {
-  const ip = requestIp(req);
-  const now = Date.now();
-  const recent = (adminPasskeyHits.get(ip) || []).filter((timestamp) => now - timestamp < 60_000);
-  if (recent.length >= 20) {
-    res.status(429).json({ error: "admin_auth_rate_limited", message: "Too many admin unlock attempts. Wait a minute and try again." });
-    return;
-  }
-  recent.push(now);
-  adminPasskeyHits.set(ip, recent);
-  next();
-}
-
 function serveAdminPage(file) {
   return (req, res) => {
     res.set("Cache-Control", "private, no-store, max-age=0");
@@ -1656,11 +1674,11 @@ function serveAdminPage(file) {
     if (ipStatus.mode === "enforce" && ipStatus.configured && !ipStatus.matched) {
       res.status(403).json({
         error: "admin_ip_not_allowed",
-        message: "This network is not on the HydroPip admin allowlist. Change PIP_ADMIN_IP_MODE to observe in Render to recover access."
+        message: "Sign-in is unavailable from this network."
       });
       return;
     }
-    res.sendFile(path.join(rootDir, file));
+    return adminDocument(req,res,path.join(rootDir,file));
   };
 }
 
@@ -1787,19 +1805,6 @@ function conversionRateLimit(req, res, next) {
   }
   recent.push(now);
   conversionHits.set(ip, recent);
-  next();
-}
-
-function gameEventRateLimit(req, res, next) {
-  const ip = requestIp(req);
-  const now = Date.now();
-  const recent = (gameEventHits.get(ip) || []).filter((time) => now - time < 60_000);
-  if (recent.length >= 60) return res.status(429).json({ error: "game_event_rate_limited" });
-  recent.push(now);
-  gameEventHits.set(ip, recent);
-  if (gameEventHits.size > 5000) {
-    for (const [key, times] of gameEventHits) if (times.at(-1) < now - 60_000) gameEventHits.delete(key);
-  }
   next();
 }
 

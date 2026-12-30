@@ -1,2 +1,24 @@
 server/.data/
 node_modules/
+
+# Keep credentials, local saves, recovery exports and dumps off the remote
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.sqlite*
+*.db
+*.dump
+*.bak
+*credentials*.json
+*service-account*.json
+hydropip-growth-reporter*.json
+hydropip-*farm*.json
+hydropip-*restore*.json
+hydropip-*autosave*.json
+*.local

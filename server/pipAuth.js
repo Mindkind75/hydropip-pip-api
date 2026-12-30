@@ -149,6 +149,14 @@ export function adminKeyRequestAllowed(req) {
   return actualBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
+// Same lifetime as this single-instance service's passkey challenges.
+// A restart signs the owner out. A logged-out cookie cannot resume a session.
+const activeAdmins = new Map();
+export function revokeAdminSession(req) {
+  const session = adminSessionFromRequest(req);
+  if (session) activeAdmins.delete(session.jti);
+}
+
 export function issueAdminSession() {
   const secret = adminSessionSecret();
   if (!secret) return null;
@@ -161,6 +169,9 @@ export function issueAdminSession() {
     aud: ADMIN_SESSION_AUDIENCE,
     jti: crypto.randomUUID()
   };
+  for (const [id, expiry] of activeAdmins) if (expiry <= now) activeAdmins.delete(id);
+  if (activeAdmins.size >= 100) activeAdmins.delete(activeAdmins.keys().next().value);
+  activeAdmins.set(payload.jti, payload.exp);
   const encoded = encodeJson(payload);
   return `${encoded}.${sign(encoded, secret)}`;
 }
@@ -181,6 +192,7 @@ export function adminSessionFromRequest(req) {
       payload.scope !== "pip_admin"
       || payload.iss !== ADMIN_SESSION_ISSUER
       || payload.aud !== ADMIN_SESSION_AUDIENCE
+      || activeAdmins.get(payload.jti) !== payload.exp
       || !payload.jti
       || !payload.iat
       || !payload.exp
@@ -228,10 +240,10 @@ function growthReportTokenVersion() {
   return String(process.env.PIP_GROWTH_REPORT_TOKEN_VERSION || "1").trim().slice(0, 32) || "1";
 }
 
-function adminSessionTtlSeconds() {
+export function adminSessionTtlSeconds() {
   const configured = Number(process.env.PIP_ADMIN_SESSION_TTL_SECONDS);
   if (!Number.isFinite(configured)) return DEFAULT_ADMIN_SESSION_TTL_SECONDS;
-  return Math.max(300, Math.min(7 * 24 * 60 * 60, Math.floor(configured)));
+  return Math.max(300, Math.min(DEFAULT_ADMIN_SESSION_TTL_SECONDS, Math.floor(configured)));
 }
 
 function cookieValue(req, name) {

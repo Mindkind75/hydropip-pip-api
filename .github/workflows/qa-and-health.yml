@@ -21,7 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --ignore-scripts
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=moderate
+      - run: node server/game-security-test.js
+      - run: node server/credential-check.mjs
       - run: npm run qa:all
 
   live-health:

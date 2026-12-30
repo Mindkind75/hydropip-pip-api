@@ -70,7 +70,7 @@
     "qa:tower-reset": "node server/tower-reset-test.js"
   },
   "overrides": {
-    "qs": "6.16.0"
+    "qs": "6.17.2"
   },
   "dependencies": {
     "@simplewebauthn/server": "13.3.3",
