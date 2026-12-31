@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="hydropip-review" content="24d6b425a5c3">
+<meta name="hydropip-review" content="53839f7dc084">
 <base href="./field-preview/13cbe27a0c670160/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,16 +10,78 @@
 <meta name="apple-mobile-web-app-title" content="HydroPip">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
+<link rel="preload" as="image" fetchpriority="high" href="./assets/pip-robot-BmEg9w1z.webp">
 <link rel="icon" href="./pip-app-icon.png">
 <link rel="apple-touch-icon" href="./pip-icon-180.png">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>HydroPip Playtest · All areas open</title>
-  <script type="module" crossorigin src="./assets/field-index-Dmlv1OY6.js"></script>
+<style id="pip-first-paint">
+/* Drawn from Pip's production rig. Composited strips keep moving while the
+   main thread builds a scene, with no video player or extra 3D context. */
+dialog.pip-transfer{border:0;padding:0;inset:0;max-width:none;max-height:none;width:100%;height:100%;background:#09222c}
+dialog.pip-transfer::backdrop{background:#09222c}
+#pipLoading[hidden],#pipLoading[data-trip] .break-help{display:none!important}
+#pipLoading{position:fixed;inset:0;z-index:2147483600;overflow:auto;display:grid;place-items:center;box-sizing:border-box;padding:12px;color:#fff9df;background:radial-gradient(ellipse at 50% 36%,#216663,#103941 44%,#071927 90%);text-align:center;font:700 16px/1.3 "Trebuchet MS",system-ui,sans-serif;isolation:isolate}
+#pipLoading:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#84dbbc38 1.4px,transparent 1.7px) 0 0/11px 11px;mask-image:linear-gradient(135deg,black,transparent 34%,transparent 67%,black);z-index:-1}
+#pipLoading .break-card{width:min(94vw,660px);margin:auto;position:relative}
+#pipLoading .break-sign{text-transform:uppercase;color:#ffe07b;font:1000 clamp(15px,2.6vmin,19px)/1.1 system-ui,sans-serif;letter-spacing:.17em;display:flex;justify-content:center;align-items:center;gap:12px}
+#pipLoading .break-sign:before,#pipLoading .break-sign:after{content:"";width:43px;height:2px;background:linear-gradient(90deg,transparent,#ffca65)}
+#pipLoading .break-sign:after{transform:scaleX(-1)}
+#pipLoading .break-stage{position:relative;margin:clamp(8px,2.1vh,21px) auto;width:min(90vw,78vh,493px);aspect-ratio:1.56}
+#pipLoading .break-record,#pipLoading .break-spot{position:absolute;inset:63% 6% 7%;border-radius:50%;background:repeating-radial-gradient(ellipse at center,#072131 0 3%,#16575e 3.4% 4%);box-shadow:0 4px #30dbaa,0 7px #103834,0 9px #ffa845,0 15px #022128,0 16px 30px #08142296;border:3px solid #a9f8df}
+#pipLoading .break-record:before{content:"";position:absolute;inset:7%;border:3px dashed #5ecab2;border-radius:50%}
+#pipLoading .break-spot{inset:69% 24% 12%;border:3px solid #ffe0a2;background:radial-gradient(ellipse,#b0322d 3%,#ff8841 68%,#ffcd56);box-shadow:0 0 24px #ffc966ab}
+#pipLoading .break-spot i{position:absolute;inset:20% 16%;background:radial-gradient(ellipse,#391f20aa,transparent 69%);border-radius:50%}
+#pipLoading .break-dancer{position:absolute;width:57%;aspect-ratio:1;top:1.2%;left:21.5%;overflow:hidden;contain:paint}
+#pipLoading .break-dancer i{display:block;width:2000%;height:100%;background:url('./assets/pip-robot-BmEg9w1z.webp') no-repeat center/100% 100%;will-change:transform;animation:bb-dance 1.62s steps(20,end) infinite}
+#pipLoading[data-move-name=headspin] .break-dancer i{background-image:url('./assets/pip-headspin-wOi1pfYz.webp');animation-duration:1s}
+#pipLoading[data-move-name=backspin] .break-dancer i{background-image:url('./assets/pip-backspin-8K6nEMpx.webp');animation-duration:1.1s}
+#pipLoading .break-name{position:absolute;bottom:1%;left:50%;transform:translateX(-50%) rotate(-4deg);font:1000 italic clamp(14px,3.2vmin,20px)/1 system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;padding:6px 16px;border-radius:6px;background:#ffda56;border:2px solid #fff3b6;color:#0e3831;box-shadow:0 4px #c0562b,0 7px #09232b}
+#pipLoading .break-flash{position:absolute;font-size:clamp(28px,6vmin,46px);color:#ffdf69;top:16%;right:18%;text-shadow:16px 28px #7cedc7;animation:bb-light 660ms ease-in-out infinite alternate}
+#pipLoading .break-flash.left{left:13%;right:auto;top:32%;transform:scale(.75) rotate(165deg);animation-delay:-.43s}
+#pipLoading .break-title{font:900 clamp(22px,5vmin,36px)/1.14 var(--book-face,Georgia,serif);text-wrap:balance;display:block;color:#fff7d5;letter-spacing:0;text-shadow:0 3px 0 #062525;margin:8px auto}
+#pipLoading .break-note{display:block;font-size:clamp(14px,2.6vmin,17px);text-wrap:balance;color:#ddf3d4;line-height:1.4;max-width:32em;margin:auto}
+#pipLoading .break-state{display:flex;align-items:center;justify-content:center;text-transform:uppercase;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:.16em;color:#7de9c1;gap:4px}
+#pipLoading .break-state i{width:6px;height:6px;border-radius:50%;background:#aaf9c0;animation:bb-light .7s ease-in-out infinite alternate}
+#pipLoading .break-state i:nth-child(3){animation-delay:.18s}
+#pipLoading .break-state i:nth-child(4){animation-delay:.36s}
+#pipLoading .break-help{visibility:hidden;animation:bb-late 0s 16s forwards;position:absolute;top:100%;left:0;width:100%;padding-top:12px}
+#pipLoading button{font:800 15px system-ui,sans-serif;padding:10px 20px;background:#fff3c5;border:2px solid #e1af4c;border-radius:22px;color:#123935;cursor:pointer}
+@keyframes bb-late{to{visibility:visible}}
+@keyframes bb-light{from{opacity:.32}to{opacity:1}}
+@keyframes bb-dance{to{transform:translateX(-100%)}}
+#pipLoading[data-quiet] :is(.break-dancer i,.break-flash,.break-state i){animation:none}
+@media(prefers-reduced-motion:reduce){#pipLoading :is(.break-dancer i,.break-flash,.break-state i){animation:none}}
+@media(max-height:480px) and (min-width:540px){
+ #pipLoading .break-card{display:grid;width:min(92vw,820px);align-items:center;grid-template-columns:48% 52%;grid-template-rows:auto auto auto auto}
+ #pipLoading .break-stage{grid-column:1;grid-row:1/5;width:98%;margin:auto}
+ #pipLoading .break-sign{margin-bottom:14px}#pipLoading .break-note{max-width:90%}
+}
+</style>
+  <script type="module" crossorigin src="./assets/field-index-D5NhvF64.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/field-perch-qhDiK_Dc.js">
   <link rel="stylesheet" crossorigin href="./assets/field-index-5OCmlEUL.css">
 </head>
 <body>
-<main class="campaign-app">
+<div id="pipLoading" data-pip-loading role="status" aria-live="polite" aria-atomic="true">
+  <div class="break-card">
+    <div class="break-sign" aria-hidden="true">HydroPip</div>
+    <div class="break-stage" aria-hidden="true">
+      <div class="break-record"></div>
+      <div class="break-spot"><i></i></div>
+      <div class="break-dancer"><i></i></div>
+      <div class="break-flash">✦</div>
+      <div class="break-flash left">✦</div>
+      <span class="break-name">The Robot</span>
+    </div>
+    <div class="break-state"><span>Loading</span><i></i><i></i><i></i></div>
+    <strong class="break-title">HydroPip Adventure</strong>
+    <span class="break-note">Pip’s warming up.</span>
+    <form class="break-help" method="get"><button type="submit">Taking too long? Reload</button></form>
+  </div>
+</div>
+<main class="campaign-app" inert>
   <header class="campaign-topbar">
     <a class="brand-lockup" href="./" aria-label="HydroPip Growing Adventure home">
       <img src="./story/pip.webp" alt="" width="42" height="42">
