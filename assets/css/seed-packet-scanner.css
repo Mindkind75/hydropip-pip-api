@@ -11,3 +11,16 @@
 .garden-pip .workspace-navigation .notebook-ask-pip{position:static;min-height:44px;align-self:start;margin:0 0 8px auto}
 .garden-pip.pro-active .return-top-handle{display:none!important}
 @media(max-width:540px){.seed-packet-scanner .seed-review-row{grid-template-columns:minmax(0,1fr)}.seed-scan-controls .btn{flex:1 1 auto}}
+/* Explicitly reset column placement too: old two-column rules otherwise create
+   a narrow implicit column even when the review declares a single track. */
+body .pip-voice { display: none !important; }
+@media(max-width:760px){
+  .garden-pip .seed-review-row {display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .garden-pip .seed-review-row label,.garden-pip #proSeedForm label {min-width:0;font-size:15px;line-height:1.4}
+  .garden-pip .seed-review-row input,.garden-pip #proSeedForm :is(input,select,textarea){width:100%;min-width:0;min-height:44px;font-size:16px}
+  .garden-pip .seed-review-row .seed-review-remove{align-self:flex-end;min-width:44px;min-height:44px}
+  .garden-pip .seed-review-confidence{font-size:14px;line-height:1.45}
+  .garden-pip #proSeedForm,.garden-pip #proSeedForm .profile-grid {grid-template-columns:minmax(0,1fr)}
+  .garden-pip #proSeedForm label{grid-column:1/-1}
+  .garden-pip #proSeedList .btn{min-height:44px}
+}
