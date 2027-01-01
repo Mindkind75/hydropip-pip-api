@@ -15,3 +15,21 @@
 .journal-note p,.journal-conversation p{white-space:pre-wrap;overflow-wrap:anywhere}
 .journal-history .history-item{margin:12px 0}.journal-history .history-item p{overflow-wrap:anywhere}
 .journal-dialog{width:min(760px,94vw);max-height:85dvh;overflow:auto}.journal-highlight{outline:3px solid var(--leaf);outline-offset:2px;background:var(--soft)}
+.crop-views{position:relative;margin:16px 0;min-width:0}
+.crop-views>.btn,.crop-views #towerPlanner>summary{box-sizing:border-box;width:calc(50% - 4px);min-height:44px;text-align:center;padding:10px 4px;border:1px solid #adbaa8;border-radius:8px;background:#fff;color:#264738;font:inherit;font-weight:650;cursor:pointer}
+.crop-views>.btn{position:absolute;left:0;top:0;z-index:1}
+.crop-views #towerPlanner{margin:0;border:0;background:transparent;box-shadow:none;padding:0}
+.crop-views #towerPlanner>summary{margin-left:auto;display:block;list-style:none}
+.crop-views #towerPlanner>summary::-webkit-details-marker{display:none}
+.crop-views>.btn[aria-pressed=true],.crop-views #towerPlanner[open]>summary{background:#28553e;color:white}
+[data-pro-panel=crops]:has(#towerPlanner[open]) :is(.crop-controls,#proCropList,#proCropSummary){display:none}
+.crop-care-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-height:85dvh;padding:20px;border:1px solid #acb9aa;border-radius:12px;color:#243c2c;background:#fff;overflow:auto}
+.crop-care-dialog::backdrop{background:rgba(18,31,22,.55)}
+.crop-care-dialog label,.crop-care-dialog fieldset{display:block;margin:12px 0}
+.crop-care-dialog [hidden]{display:none!important}
+.crop-care-dialog select,.crop-care-dialog input:not([type=checkbox]){width:100%;box-sizing:border-box;margin-top:5px;padding:9px;font:inherit;font-size:16px;border:1px solid #9aaa9d;border-radius:6px}
+.crop-care-dialog fieldset{min-width:0;border:1px solid #c3cdc2;border-radius:7px;padding:10px}
+.crop-care-dialog input[type=checkbox]{margin-right:8px}
+.crop-care-dialog button,.crop-care-receipt button{min-height:44px}
+.crop-care-receipt:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;padding:12px;background:#eef5ea;border-radius:8px}
+@media(min-width:680px){.crop-controls{grid-template-columns:minmax(0,1fr) minmax(140px,.55fr) minmax(140px,.55fr)}}

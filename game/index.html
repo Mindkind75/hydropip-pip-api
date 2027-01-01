@@ -78,6 +78,10 @@ dialog.pip-transfer::backdrop{background:#09222c}
   <link rel="modulepreload" crossorigin href="./assets/wildlife-BP7wd4I0.js">
   <link rel="stylesheet" crossorigin href="./assets/wildlife-1rm6HgLB.css">
   <link rel="stylesheet" crossorigin href="./assets/campaign-BNic8pMY.css">
+<style>
+.farm-save-help {font:600 .9rem/1.4 system-ui;color:#173829;background:#fffaeb;border-radius:.5rem;padding:.55rem .8rem;max-width:23rem;text-align:left}
+.farm-save-help summary {cursor:pointer}.farm-save-help a {color:#215435}.farm-save-help p {margin:.45rem 0}
+</style>
 </head>
 <body>
 <div id="pipLoading" data-pip-loading role="status" aria-live="polite" aria-atomic="true">
@@ -297,6 +301,10 @@ dialog.pip-transfer::backdrop{background:#09222c}
           <button id="beginCampaign" type="button">Skip to farm</button>
           <button id="chooseFarm" type="button" hidden>Continue my farm</button>
           <p role="status" hidden></p>
+          <details class="farm-save-help"><summary>Where is my farm saved?</summary>
+            <p>Your farm is saved in this browser or installed app on this device. In the farm, open Settings to export a backup or restore a saved farm.</p>
+            <a href="https://hydropip-pip-api.onrender.com/field-guide#care">Real garden care guide</a>
+          </details>
         </div>
       </div>
     </section>
@@ -313,6 +321,8 @@ dialog.pip-transfer::backdrop{background:#09222c}
         <button class="display-secondary" id="replayOpening">Watch the opening</button>
         <button class="display-secondary" id="myFarms">My farms · Start over</button>
         <button class="display-secondary" data-install-game type="button">Add to Home Screen</button>
+        <button id="farmBackupShortcut" class="display-secondary" type="button">Backup or restore my farm</button>
+        <a href="https://hydropip-pip-api.onrender.com/field-guide#care" class="display-secondary">Real garden care guide</a>
         <a id="leaveGame" class="display-secondary" href="https://www.hydropip.com/">Return to HydroPip</a>
       </div>
     </section>
@@ -399,5 +409,12 @@ dialog.pip-transfer::backdrop{background:#09222c}
   <button type="button" id="exportSession" hidden>Export this session</button>
   <button type="button" id="reloadSession">Reload saved farm</button>
 </dialog>
+<script>
+document.getElementById('farmBackupShortcut').addEventListener('click', function () {
+  document.getElementById('resumeButton').click();
+  document.getElementById('settingsButton').click();
+  document.getElementById('exportSave').focus();
+});
+</script>
 </body>
 </html>

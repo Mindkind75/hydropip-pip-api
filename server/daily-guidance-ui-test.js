@@ -7,11 +7,15 @@ export async function runDailyUiChecks({base,user,other,pro,token,grow,second,in
  let frame;const ready=async()=>{await page.locator('#pip').waitFor();frame=page.frames().find(f=>f.url().includes('/pip.html'));await until(async()=>frame&&(await frame.locator('#proWorkspaceStatus').innerText()).includes('ready.'))};
  const savedSeeds=async()=> (await ok('/projects/'+grow.id+'/seeds')).seeds;
  const modal=()=>frame.locator('.grow-action-dialog');
+ async function openSection(key){
+  const unit=frame.locator('[data-rack-key="'+key+'"]');
+  if(!await unit.evaluate(n=>n.open))await unit.locator(':scope > summary').click();
+ }
  try{
   await check('Pro workspace loads with one combined read and opens the source of its next step',async()=>{
    const reads=[];page.on('request',r=>{if(r.method()==='GET'&&/\/projects\/[^/]+\/(workspace|reminders|readings|seeds|rhythm|seed-plan)(\?|$)/.test(r.url()))reads.push(r.url())});
    await page.goto(base+'/batch-four-pro');await ready();assert.equal(reads.length,1);assert.ok(reads[0].includes('/workspace?timezone=America%2FNew_York'));
-   await frame.locator('[data-rack-key=rhythm-summary]>summary').click();await frame.locator('[data-rack-key=proRhythmCrops]>summary').click();assert.match(await frame.locator('#proRhythmSummary').innerText(),/overdue/);assert.match(await frame.locator('#proRhythmCrops').innerText(),/12 seeds planted/);
+   await openSection('today-other');await openSection('rhythm-summary');await openSection('proRhythmCrops');assert.match(await frame.locator('#proRhythmSummary').innerText(),/overdue/);assert.match(await frame.locator('#proRhythmCrops').innerText(),/12 seeds planted/);
    const planting=(await savedSeeds()).find(s=>s.seedsSown===12);const displayed=await frame.evaluate(value=>new Date(value+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric',year:new Date(value+'T12:00:00').getFullYear()!==new Date().getFullYear()?'numeric':undefined}),planting.sowDate);assert.ok((await frame.locator('#proRhythmCrops').innerText()).includes('Sown '+displayed),'A date-only planting must retain its saved day in the browser time zone');
    await frame.locator('#proRhythmSuggestion [data-rhythm-source]').click();await frame.locator('#proReminderList .rhythm-source-focus').waitFor();assert.equal(await frame.locator('[data-pro-panel="planner"]').getAttribute('class').then(c=>c.includes('active')),true);
   });
@@ -32,7 +36,8 @@ export async function runDailyUiChecks({base,user,other,pro,token,grow,second,in
    await page.reload();await ready();assert.match(await frame.locator('#proRhythmCrops').innerText(),/8 seeds planted/);
   });
   await check('Recent planting links open the current crop source and grow switching clears an open review',async()=>{
-   await frame.locator('[data-rack-key=proRhythmRecent]>summary').click();await frame.locator('#proRhythmRecent [data-rhythm-source="seeds"]').first().click();await frame.locator('#proCropList .crop-card[open]').getByRole('button',{name:'Update crop',exact:true}).click();await modal().waitFor({state:'visible'});assert.equal(await modal().locator('[name=seedsSown]').inputValue(),'8');
+   await openSection('today-other');await openSection('proRhythmRecent');
+   const planted=(await savedSeeds()).find(s=>s.seedsSown===8);await frame.locator('#proRhythmRecent [data-source-id="'+planted.id+'"]').click();await frame.locator('#proCropList .crop-card[open]').getByRole('button',{name:'Update crop',exact:true}).click();await modal().waitFor({state:'visible'});assert.equal(await modal().locator('[name=seedsSown]').inputValue(),'8');
    await modal().locator('[name=seedsSown]').fill('9');await modal().locator('[name=status]').selectOption('sprouted');await modal().getByRole('button',{name:'Review planting',exact:true}).click();await modal().locator('[data-action-confirm]').waitFor();assert.match(await modal().innerText(),/9 seeds planted/);
    await modal().locator('[data-action-confirm]').click();await modal().locator('[data-open-rhythm]').waitFor();await modal().locator('[data-action-close]').click();assert.equal((await savedSeeds()).filter(s=>s.plantingLocation!=='seed_vault').length,2);assert.equal((await savedSeeds()).find(s=>s.seedsSown===9).status,'sprouted');
    await frame.locator('button[data-pro-page="seeds"]').click();await frame.locator('[data-seed-id="'+inventory.id+'"] [data-seed-action="use"]').click();

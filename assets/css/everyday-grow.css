@@ -1,0 +1,18 @@
+.garden-pip .reservoir-care {margin:1rem 0;padding:1rem;border:1px solid var(--line,#bdcdbb);border-radius:.65rem;background:#f4f8f1;color:#173827}
+.garden-pip .reservoir-care h3,.garden-pip .reservoir-care p {margin:0 0 .6rem}
+.garden-pip .reservoir-care p:empty {display:none}
+.garden-pip .reservoir-care summary {cursor:pointer;padding:.65rem 0;font-weight:700}
+.garden-pip #reservoirCareForm {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.8rem;align-items:end;margin:.5rem 0}
+.garden-pip #reservoirCareForm label {display:grid;gap:.35rem;min-width:0;font-weight:650}
+.garden-pip #reservoirCareForm :is(input,select,button) {box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:.5rem;font:inherit}
+.garden-pip #reservoirCareForm :is(input,select) {border:1px solid #829987;border-radius:.35rem;background:#fff;color:#173827}
+.garden-pip .simple-notebook .rhythm-section-head {margin-top:1rem}
+.garden-pip .simple-notebook .rhythm-pip {display:none}
+.garden-pip .simple-notebook .rhythm-hero {grid-template-columns:minmax(0,1fr)}
+.garden-pip #notebookTabRow .workspace-tab.arrange-tabs {display:none}
+.garden-pip #notebookTabRow:has(#notebookAllTools[aria-expanded=true],#notebookAllTools[hidden]) .workspace-tab.arrange-tabs {display:inline-flex}
+@media(max-width:600px){
+  .garden-pip #notebookTabRow {flex-wrap:wrap}
+  .garden-pip.pro-active #notebookTabRow .workspace-tabs {flex-basis:100%;gap:.25rem}
+  .garden-pip.pro-active #notebookTabRow .workspace-tab {min-width:0;padding:8px 9px}
+}

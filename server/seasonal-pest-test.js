@@ -56,6 +56,7 @@ try{
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/pip.html?pro=1&projectId='+a.id);await page.evaluate(data=>window.postMessage(data,location.origin),{type:'HYDROPIP_PIP_SESSION',sessionToken:token,member,subscription:pro});
   await page.waitForSelector('body.pro-active');await page.locator('[data-pro-page="rhythm"]').click();
+  const more=page.locator('[data-rack-key=today-other]');await more.locator(':scope > summary').click();
   try{await page.locator('#proPestWatch .pest-watch-rack>summary').waitFor();await page.locator('#proPestWatch .pest-watch-rack>summary').click();await page.locator('#proPestWatch .pest-watch-card').first().waitFor()}catch(error){console.log('UI diagnostic',errors,await page.locator('#proWorkspaceStatus').textContent(),await page.locator('#proPestWatch').textContent());throw error}
   await check('Mobile cards start collapsed, expand with keyboard, and show disclosed tagged shopping links',async()=>{
    assert.equal(await page.locator('#proPestWatch .pest-watch-card[open]').count(),0);

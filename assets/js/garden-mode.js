@@ -190,6 +190,7 @@ export function initGardenMode({request,context,refresh,navigate}){
  }
  entry.onclick=e=>{const b=e.target.closest('button');if(b)open(b.dataset.gm==='note');};
  desk.onclick=()=>open();
+ document.addEventListener('hydropip:garden-open',()=>open());
  dialog.oncancel=e=>{e.preventDefault();if(busy)return;if(picker)leavePicker();else close();};
  setInterval(()=>{if(scope&&!same()){busy=false;close();}},300);
  function edit(fn){
@@ -337,9 +338,9 @@ export function initGardenMode({request,context,refresh,navigate}){
     ${kept().length?`<div class="gm-card"><h3>Staying in place · ${kept().length}</h3>${groups(kept(),board.growing)}</div>`:''}
     ${clearing?`<div class="gm-card gm-remove"><h3>Mark finished · ${clearing}</h3>${groups(draft.remove,board.growing)}</div>`:''}
     ${adding?`<div class="gm-card"><h3>New plants · ${adding}</h3>${groups(draft.add.map(a=>a.index),board.filled)}
-     <label>Planting method<select data-input="method">${option('direct_sow','One seed per pot',draft.method)}${option('transplant','Transplanted seedlings',draft.method)}</select></label>
+     <label>Planting method<select data-input="method">${option('direct_sow','One seed per pot',draft.method)}${option('transplant','New seedlings from outside this notebook',draft.method)}</select></label>
      <label>Actual planting date<input type="date" data-input="date" max="${localDate()}" value="${esc(date)}"></label>
-     <small>Packet counts stay unchanged.</small></div>
+     ${view.nursery?.length?'<small>Moving seedlings already in My Crops? Open the nursery and choose Move to tower.</small>'+button('go:nursery','Open nursery plantings','link'):'<small>Packet counts stay unchanged.</small>'}</div>
      ${board.missing()?`<p class="gm-warn">Spacing unverified. ${esc(board.missing())}</p>`:''}
      ${collisions.length?`<p class="gm-warn">Spacing conflict at ${collisions.map(a=>board.label(a.index)).join(', ')}. Return to Plant to adjust, or record only what you actually planted.</p>`:''}
      ${check.map(s=>`<p class="gm-warn">${esc(name(s))} · ${esc([!s.packsOnHand?'No packets marked on hand.':'',...s.issues,s.timing.decision==='wait'?s.timing.reason:''].filter(Boolean).join(' '))}</p>`).join('')}`:''}
@@ -370,7 +371,7 @@ export function initGardenMode({request,context,refresh,navigate}){
   const current=panel==='note'?notesMarkup():!view.shape?`<div class="gm-content"><h2>Set up your towers</h2><p>Enter tower count and levels in My Crops first.</p>${button('go:crops','Open My tower map','primary')}${button('note','Quick note','soft')}</div>`:
     panel==='mix'?mixMarkup():panel==='spacing'?spacingMarkup():
     panel==='receipt'?`<div class="gm-content"><h2>Tower ${tower} recorded</h2><p>${esc(receipt.summary)}</p><p>My Crops is updated. Kept plants retain their dates and stages.</p>
-      ${button('back','See this tower','primary')} ${button('note','Add a note','soft')}
+      ${button('go:list','See plants in My Crops','primary')} ${button('back','Continue in this tower','soft')}
       <details><summary>Undo this turnover</summary><p>Restore the previous records. This only changes the notebook.</p>${button('revert','Restore previous records','danger')}</details></div>`:
     step===2?reviewMarkup():work();
   screen.innerHTML=(view.shape?nav():'')+current;
@@ -662,7 +663,7 @@ export function initGardenMode({request,context,refresh,navigate}){
     if(action==='record'){
      receipt={summary:description,undoId:result.undoId};panel='receipt';render();
     }else if(action==='save'){
-     render('Draft saved. Open Garden mode on your other device to use it.');
+     render('Draft saved. Your plants will update when you record the work.');
     }else render(action==='discard'?'Shared draft discarded.':'Previous records restored.');
    }
    try{await refresh();}catch{if(started===generation)notify('Saved. Reopen the notebook to refresh it.');}
@@ -687,7 +688,7 @@ export function initGardenMode({request,context,refresh,navigate}){
    case 'cancelnew':showPicker();break;
    case 'close':close();break;
    case 'retry':close();open();break;
-   case 'go':close();navigate(arg);break;
+   case 'go':close();navigate(['list','nursery'].includes(arg)?'crops':arg);if(['list','nursery'].includes(arg))window.HydroPipNotebookOrganization?.showList(arg==='nursery'?'nursery_for_hydropip':undefined);break;
    case 'step':step=+arg;panel='';focused=null;render();break;
    case 'back':panel='';focused=null;render();break;
    case 'note':

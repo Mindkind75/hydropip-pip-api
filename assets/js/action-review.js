@@ -57,9 +57,13 @@ export function initActionReview({request,context,onSaved,openSource}){
   async function open(value,options={}){const started=begin();completion=options.onComplete||null;await prepare(value,started);}
   function planting(seed){
     begin();const editing=Boolean(seed?.id&&seed.plantingLocation&&seed.plantingLocation!=='seed_vault');
-    body.innerHTML='<p class="action-grow">Grow: <strong>'+esc(context().title)+'</strong></p><form data-planting-form><h3>Plant in this grow</h3><p>Record seeds already planted. For a future planting date, add a Planner task.</p><label>Crop<input name="crop" required maxlength="80" value="'+esc(seed?.crop||'')+'" '+(seed?.id?'readonly':'')+'></label><label>Variety<input name="variety" maxlength="120" value="'+esc(seed?.variety||'')+'" '+(seed?.id?'readonly':'')+'></label><label>Date planted<input name="sowDate" type="date" required max="'+today()+'" value="'+today()+'"></label><label>Seeds planted<input name="seedsSown" type="number" required min="1" max="10000" step="1" placeholder="Number of seeds"></label><label>Planted in<select name="plantingLocation"><option value="hydropip_tower">HydroPip towers</option><option value="nursery_for_hydropip">Started for this grow</option></select></label><label>Planting note (optional)<textarea name="notes" maxlength="1000"></textarea></label><p>Owned seed packs stay in the Seed Vault. This creates a separate planting record.</p><button class="btn primary" type="submit">Review planting</button></form>';
+    body.innerHTML='<p class="action-grow">Grow: <strong>'+esc(context().title)+'</strong></p><form data-planting-form><h3>Plant in this grow</h3><p>Record seeds already planted. For a future planting date, add a Planner task.</p><label>Crop<input name="crop" required maxlength="80" value="'+esc(seed?.crop||'')+'" '+(seed?.id?'readonly':'')+'></label><label>Variety<input name="variety" maxlength="120" value="'+esc(seed?.variety||'')+'" '+(seed?.id?'readonly':'')+'></label><label>Date planted<input name="sowDate" type="date" required max="'+today()+'" value="'+today()+'"></label><label>Seeds planted<input name="seedsSown" type="number" required min="1" max="10000" step="1" placeholder="Number of seeds"></label><label>Planted in<select name="plantingLocation"><option value="hydropip_tower">HydroPip towers</option><option value="nursery_for_hydropip">Nursery or seed tray</option><option value="raised_bed">Garden bed</option></select></label><label hidden data-bed-field>Bed name (optional)<input name="bedName" maxlength="80" placeholder="e.g. Back bed"></label><label>Planting note (optional)<textarea name="notes" maxlength="1000"></textarea></label><p>Owned seed packs stay in the Seed Vault. This creates a separate planting record.</p><button class="btn primary" type="submit">Review planting</button></form>';
     const form=body.querySelector('form');
+    const bedField=form.querySelector('[data-bed-field]');
+    const showBed=()=>{bedField.hidden=form.elements.plantingLocation.value!=='raised_bed';form.elements.bedName.disabled=bedField.hidden};
+    form.elements.plantingLocation.addEventListener('change',showBed);
     if(editing){
+      form.elements.bedName.value=seed.bedName||'';
       form.querySelector('h3').textContent='Update this planting';
       form.elements.sowDate.value=seed.sowDate||today();form.elements.seedsSown.value=seed.seedsSown||'';form.elements.plantingLocation.value=seed.plantingLocation;form.elements.notes.value=seed.notes||'';
       const label=document.createElement('label');label.textContent='Current stage';const select=document.createElement('select');select.name='status';
@@ -67,6 +71,7 @@ export function initActionReview({request,context,onSaved,openSource}){
       select.value=seed.status||'sown';label.append(select);form.elements.notes.closest('label').before(label);
       form.querySelector('p:last-of-type').textContent='This updates the existing planting. Owned seed packs stay unchanged.';
     }
+    showBed();
     form.addEventListener('submit',event=>{event.preventDefault();const input=Object.fromEntries(new FormData(event.currentTarget));if(seed?.id)input.seedId=seed.id;prepare({type:'planting',operation:editing?'update':'add',planting:input});});
   }
   return {open,planting,reset};

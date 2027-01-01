@@ -24,3 +24,5 @@ body .pip-voice { display: none !important; }
   .garden-pip #proSeedForm label{grid-column:1/-1}
   .garden-pip #proSeedList .btn{min-height:44px}
 }
+
+.seed-plan-sections{display:grid;gap:14px;margin-top:14px}.seed-plan-sections>div{border-top:1px solid var(--line);padding-top:12px;min-width:0}.seed-plan-sections h4{margin:0 0 8px}.seed-plan-sections .seed-chip{min-height:44px;max-width:100%;white-space:normal;text-align:left}.seed-plan-sections #proSeedManageGrow{margin-bottom:8px}.seed-packet-scanner [data-seed-manual][hidden]{display:none}

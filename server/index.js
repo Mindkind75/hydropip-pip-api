@@ -1,4 +1,4 @@
-import {getTowerPlan,previewTowerPlan,saveTowerPlan,mapExistingCrop,confirmTowerPlanting,finishTowerCrop,saveTowerLevel,updateTowerPositions,undoTowerAction} from './towerPlanner.js';
+import {getTowerPlan,previewTowerPlan,saveTowerPlan,mapExistingCrop,confirmTowerPlanting,finishTowerCrop,saveTowerLevel,updateTowerPositions,updateCropCare,undoTowerAction} from './towerPlanner.js';
 import { routeConversation, claimChatExchange, finishChatExchange, getChatExchange, messagePage, moveExchange, previewConversationOrganization } from './conversationMemory.js';
 import { getGrowResources, saveGrowBuild, saveNutrientDraft, previewNutrientBatch, saveNutrientBatch, deleteNutrientBatch, growUnderstanding } from './growResources.js';
 import "dotenv/config";
@@ -864,6 +864,7 @@ app.post('/api/pip/projects/:projectId/tower-plan/map-existing',growResourceRout
 app.post('/api/pip/projects/:projectId/tower-plan/plant',growResourceRoute(confirmTowerPlanting));
 app.post('/api/pip/projects/:projectId/tower-plan/finish',growResourceRoute(finishTowerCrop));
 app.post('/api/pip/projects/:projectId/tower-plan/level',growResourceRoute(saveTowerLevel));
+app.post('/api/pip/projects/:projectId/tower-plan/crop-care',growResourceRoute(updateCropCare));
 app.post('/api/pip/projects/:projectId/tower-plan/crop-update',growResourceRoute(updateTowerPositions));
 app.post('/api/pip/projects/:projectId/tower-plan/undo',growResourceRoute(undoTowerAction));
 app.post('/api/pip/projects/:projectId/tower-plan/field-review',growResourceRoute(previewFieldPlanting));

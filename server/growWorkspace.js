@@ -29,7 +29,7 @@ export async function growWorkspace({userId,projectId,now=new Date(),timezone='U
   const due=reminders.filter(r=>r.status==='active'&&dateKey(r,timezone)===dateKey({dueAt:now.toISOString()},timezone));
   rhythm.summary.overdueCount=overdue.length;rhythm.summary.dueTodayCount=due.length;
   overdue.sort((a,b)=>dateKey(a,timezone).localeCompare(dateKey(b,timezone)));due.sort((a,b)=>String(a.dueAt||a.dueDate).localeCompare(String(b.dueAt||b.dueDate)));
-  const first=overdue[0]||due[0],check=rhythm.transferChecks[0];
+  const first=overdue[0]||due[0],check=rhythm.transferChecks.find(item=>item.due!==false);
   rhythm.nextStep=conflicts.length?{title:'Review conflicting saved records',detail:conflicts[0],source:'memory'}:
     first?{title:first.title,detail:overdue.includes(first)?'This saved task is overdue. Open it and confirm what has been done.':'This task is due today.',source:'planner',sourceId:first.id}:
     check?{title:check.title,detail:check.detail,source:'seeds',sourceId:check.seedId}:

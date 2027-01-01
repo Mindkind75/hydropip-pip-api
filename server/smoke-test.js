@@ -146,8 +146,20 @@ assert.equal(rhythmFixture.comingNext.some((item) => item.sourceId === "lettuce-
 assert.equal(rhythmFixture.transferChecks.some((item) => item.seedId === "lettuce"), true);
 assert.equal(rhythmFixture.currentCrops.some((item) => item.seedId === "lettuce"), true);
 assert.equal(rhythmFixture.currentCrops.some((item) => item.seedId === "basil-vault"), false);
-assert.equal(rhythmFixture.currentCrops.some((item) => item.seedId === "kale-bed"), false);
+assert.equal(rhythmFixture.currentCrops.find(item => item.seedId === "kale-bed")?.locationLabel, "Garden bed");
+assert.equal(rhythmFixture.transferChecks.some(item => item.seedId === "kale-bed"), false);
 assert.equal(rhythmFixture.turnover.active, true);
+const bedMove = buildRhythmOverview({
+  now:new Date('2026-12-20T15:00:00Z'), timezone:'America/New_York',
+  seeds:[{id:'t',crop:'Basil',status:'growing',plantingLocation:'hydropip_tower',nextBedCheck:'2026-12-20'},
+    {id:'b',crop:'Kale',status:'growing',plantingLocation:'raised_bed',bedName:'Back patio'}],
+  readings:[{takenAt:'2026-12-18',actualRefillDate:'2026-12-18',currentTankLevel:'Full'},
+    {takenAt:'2026-12-19',currentTankLevel:'Half full'},{takenAt:'2026-12-20',note:'Looks good'}]
+});
+assert.equal(bedMove.currentCrops.find(item=>item.seedId==='b').locationLabel,'Back patio');
+assert.deepEqual(bedMove.transferChecks.map(item=>[item.seedId,item.due]),[['t',true]]);
+assert.equal(bedMove.batch.lastRefillDate,'2026-12-18');
+assert.equal(bedMove.batch.currentTankLevel,'Half full');
 assert.equal(rhythmFixture.comingNext.some((item) => item.sourceId === "later"), true);
 const freeNutrientCatalog = nutrientProgramsForSubscription({ active: false });
 assert.deepEqual(Object.keys(freeNutrientCatalog.systems), ["hydropip"]);

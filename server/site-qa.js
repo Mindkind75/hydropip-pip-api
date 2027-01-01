@@ -65,10 +65,10 @@ assert.match(fieldGuideHtml, /href="https:\/\/www\.hydropip\.com\/"[^>]*>Home<\/
 assert.match(joinHtml, /Create free account/, "The branded account page should provide a clear signup action");
 assert.match(joinHtml, /Already a member\? Sign in/, "The branded account page should separate returning-member login from signup");
 assert.match(joinHtml, /No spam email/, "The branded account page should state the no-spam promise");
-assert.ok(/class="navTrack"[^>]*>Plan a Build<\/a>/.test(marketingHomeHtml), "The homepage should make build planning a primary navigation path");
+assert.ok(/class="navTrack"[^>]*>Estimate a tower build<\/a>/.test(marketingHomeHtml), "The homepage should make build planning a primary navigation path");
 assert.match(marketingHomeHtml, /class="navPip"[^>]*>Ask Pip<\/a>/, "The homepage should name the Pip destination as Ask Pip");
 assert.match(marketingHomeHtml, /class="navPro"[^>]*><span>Pip<\/span><span class="navProBadge">PRO<\/span>/, "The homepage should give Pip Pro a premium navigation treatment without repeating Pro");
-assert.match(marketingHomeHtml, /class="navLogin"[^>]*pip\?pro=login[^>]*>Pro Login<\/a>/, "Returning Pip Pro members need a direct homepage login path");
+assert.match(marketingHomeHtml, /class="navLogin"[^>]*pip\?pro=login[^>]*>Open my notebook<\/a>/, "Returning Pip Pro members need a direct homepage login path");
 assert.match(marketingHomeHtml, /pip\?pro=feedback/, "The homepage account menu should open the signed improvement form");
 assert.match(marketingHomeHtml, /hydropipAccountAvatar/, "The homepage account circle should support the saved HydroPip profile picture");
 assert.match(marketingHomeHtml, /pip\?pro=avatar/, "The profile-picture shortcut should use a query value the Wix bridge already forwards");
@@ -193,7 +193,7 @@ for (const id of ["proSeedDashboard", "proSeedPlantNow", "proSeedStartNext", "pr
   assert.match(pipHtml, new RegExp(`id=["']${id}["']`), `pip.html is missing Seeds workspace control ${id}`);
 }
 assert.match(pipHtml, /data-seed-action=["']use["']/, "Seed Vault records should hand selected crops to Rhythm");
-assert.match(pipHtml, /openRhythmSetup\(proProjectSelect\.value,item\.crop\)/, "Use in grow should open Rhythm with the selected crop");
+assert.match(pipHtml, /button\.dataset\.seedAction === 'use'\) return openPlanting\(item\)/, 'Planting should open the chosen inventory entry');
 assert.doesNotMatch(pipHtml, /id=["']proSeedForm["'][\s\S]{0,2500}name=["']plantingLocation["']/, "Seed Vault should not manage active crop locations");
 assert.doesNotMatch(pipHtml, /id=["']proSeedForm["'][\s\S]{0,2500}name=["']sowDate["']/, "Seed Vault should not manage sow dates");
 assert.match(pipHtml, /inventory=allSeeds\.filter\(function\(item\)\{return\(item\.plantingLocation\|\|["']seed_vault["']\)===["']seed_vault["']\}\)/, "Seed Vault should display packet inventory only");
@@ -219,8 +219,8 @@ assert.match(pipHtml, /proMilestones/, "Pip Pro should celebrate meaningful grow
 assert.match(pipHtml, /celebratedMilestones/, "Pip Pro milestone celebrations should persist to the member account");
 assert.match(pipHtml, /pro_milestone_unlocked/, "Pip Pro should track milestone unlock engagement");
 assert.match(pipHtml, /reminders\/defaults/, "Pip-led onboarding should create the starter care rhythm");
-assert.match(pipHtml, /seeds\/batch/, "Pip-led onboarding should save seed-pack inventory");
-assert.match(pipHtml, /Your first Rhythm is ready/, "Pip-led onboarding should confirm completion and land on Rhythm");
+assert.match(pipHtml, /onboarding:\{requestId:setupRequestId\(member\), currentCrops, packs\}/, "Grow setup should save planted crops and packet inventory in the same retryable request");
+assert.match(pipHtml, /focusProPage\('rhythm'\);\s+showProNotice\('Your grow is ready\.'\)/, 'Grow setup should show the saved grow and confirm completion');
 for (const view of ["agenda", "day", "week", "month", "year"]) assert.match(pipHtml, new RegExp(`data-calendar-view=["']${view}["']`), `Pip Calendar is missing its ${view} view`);
 assert.match(pipHtml, /function renderCalendar/, "Pip Calendar is not rendered from Planner tasks");
 assert.match(pipHtml, /item\.canComplete/, "Rhythm should not offer Done for future tasks");
@@ -247,9 +247,8 @@ assert.match(pipHtml, /What do you want to do next\?/, "A newly signed-in member
 assert.match(pipHtml, /post_signup_build_selected/, "Post-signup Track My Build activation must be measurable");
 assert.match(pipHtml, /post_signup_pip_selected/, "Post-signup Pip activation must be measurable");
 assert.match(pipHtml, /post_signup_grow_selected/, "Post-signup grow activation must be measurable");
-assert.match(pipHtml, /href=["']https:\/\/www\.hydropip\.com\/my-subscriptions["'][^>]*target=["']_top["'][^>]*>Manage subscription/, "Pro members need a direct subscription-management action");
-assert.match(pipHtml, /Update payment method/, "Pro members need a payment-method action");
-assert.match(pipHtml, /href=["']https:\/\/www\.hydropip\.com\/my-subscriptions["'][^>]*target=["']_top["'][^>]*>Update payment method/, "Pip Pro payment method action should open Wix My Subscriptions directly");
+assert.match(pipHtml, /href=["']https:\/\/www\.hydropip\.com\/my-subscriptions["'][^>]*target=["']_top["'][^>]*>Open billing &amp; subscription/, "Pro members need a direct subscription-management action");
+assert.match(pipHtml, /change its payment card/, 'Billing should explain how to update the active card');
 assert.doesNotMatch(pipHtml, /data-account-action=["']wallet["']/, "Payment changes must use the active Pip Pro subscription, not Wix My Wallet");
 assert.match(pipHtml, /HYDROPIP_PIP_READY/, "The completed checkout flow should recheck Wix while Pro access propagates");
 assert.match(pipHtml, /\/api\/pip\/projects\//, "Pip Pro workspace is not connected to project APIs");
@@ -266,7 +265,7 @@ assert.match(pipHtml, /Checking it against the parts list/, "Parts questions sho
 assert.match(pipHtml, /photo-allowance/, "Pip should show the member's remaining Build Checks");
 assert.match(pipHtml, /photo_limit_reached|data\.photoAllowance/, "Pip should handle the server-enforced photo allowance");
 assert.match(pipHtml, /pip_daily_limit_reached/, "Pip should explain daily AI limits without breaking local guidance");
-assert.match(pipHtml, /Pip Credits are coming soon/, "Pip should set a friendly expectation while top-up checkout is pending");
+assert.doesNotMatch(pipHtml, /add Pip Credits to keep going/, "Pip should not advertise unavailable top-ups");
 assert.match(pipHtml, /function addUpgradeCta/, "Pip should show an inline Pip Pro action for subscription-only requests");
 assert.match(pipHtml, /className=["']chat-upgrade["']/, "Pip Pro nudges should use a compact chat action instead of replacing the chat controls");
 assert.doesNotMatch(pipHtml, /data\.subscriptionRequired&&!isPro\(\)\)setGate\(true,["']pro["']\)/, "A Pip Pro nudge must not lock free HydroPip build help");
@@ -338,7 +337,7 @@ assert.match(wixHomeBridge, /HYDROPIP_EMBED_WHEEL/, "The Wix Home bridge should 
 assert.match(wixHomeBridge, /wixWindowFrontend\.scrollBy/, "The Wix Home bridge should apply forwarded wheel movement to the outer page");
 assert.match(homeHtml, /See parts &amp; estimated cost/, "The homepage CTA should explain that it opens the public parts estimate");
 assert.match(homeHtml, /href=["']https:\/\/hydropip-pip-api\.onrender\.com\/track-start["'][^>]*data-hp-event=["']primary_build_cta_clicked/, "The public build CTA must use the crawlable Track Start page");
-assert.match(trackStartHtml, /Sign in for checklist/, "Track Start should send checklist access through the account flow instead of a crawler-hostile member page");
+assert.match(trackStartHtml, /href="https:\/\/www\.hydropip\.com\/pip\?pro=login&amp;return=track"[^>]*>Open saved checklist<\/a>/, "Track Start should send checklist access through the account flow instead of a crawler-hostile member page");
 assert.match(homeHtml, /is-wix-embed/, "Home should explicitly disable inner scrolling when embedded in Wix");
 assert.match(homeHtml, /class=["']garden-hero-notebook["']/, "Home hero should lead with the Pip software notebook");
 assert.match(homeHtml, /class=["']garden-towers["']/, "Real HydroPip towers should remain prominently featured below the software hero");
@@ -369,7 +368,7 @@ assert.match(pipHtml, /function showFreeMemberNextSteps\(\)\{if\(!hasLead\(\)\)r
 assert.doesNotMatch(pipHtml, /function showFreeMemberNextSteps\(\)\{if\(!requestedAuthMode/, "The free-member success screen must not depend on a cleared auth request");
 assert.match(homeHtml, /One reservoir\. A simple growing routine\./, "Home should provide a concise How It Works overview");
 assert.match(homeHtml, /class=["']reviewSteps["']/, "Home should use a single visual How It Works presentation");
-assert.ok(/class=["']navTrack["'][^>]*href=["']https:\/\/hydropip-pip-api\.onrender\.com\/track-start\.html["'][^>]*>Plan a Build<\//.test(homeHtml), "Visitor build navigation should open the parts preview");
+assert.ok(/class=["']navTrack["'][^>]*href=["']https:\/\/hydropip-pip-api\.onrender\.com\/track-start\.html["'][^>]*>Estimate a tower build<\//.test(homeHtml), "Visitor build navigation should open the parts preview");
 assert.doesNotMatch(homeHtml, /href=["']#[^"']*["']/, "The embedded Home page must not use iframe-local hash links that cannot scroll the Wix parent page");
 assert.match(homeHtml, /class=["']navHow["'][^>]*href=["']https:\/\/hydropip-pip-api\.onrender\.com\/how-it-works\.html["'][^>]*>How It Works<\//, "Home How It Works navigation should open the concise overview");
 assert.match(homeHtml, /class=["']navPip["'][^>]*href=["']https:\/\/www\.hydropip\.com\/pip["'][^>]*>Ask Pip<\//, "Home Ask Pip navigation should open the working assistant");

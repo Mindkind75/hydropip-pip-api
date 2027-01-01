@@ -123,21 +123,22 @@ export async function previewAction(args){
       }
     }else if(action.type==='planting'){
       const input=action.planting||{},source=state.seeds.find(r=>r.id===input.seedId),editing=action.operation==='update';
-      if(editing&&(!source||!['hydropip_tower','nursery_for_hydropip'].includes(source.plantingLocation)))fail('This planting is no longer available in the current grow.',409);
+      if(editing&&(!source||!['hydropip_tower','nursery_for_hydropip','raised_bed'].includes(source.plantingLocation)))fail('This planting is no longer available in the current grow.',409);
+      if(editing&&source.towerPositions?.length)fail('Manage the planted pots from My Crops to keep their locations in sync.',409);
       if(!editing&&input.seedId&&(!source||(source.plantingLocation||'seed_vault')!=='seed_vault'))fail('Choose a seed packet from this grow’s Seed Vault.',409);
       const crop=text(source?.crop||input.crop,80),sowDate=day(input.sowDate),count=Number(input.seedsSown);
       if(!crop||!Number.isInteger(count)||count<1||count>10000)fail('Enter a crop and a whole-number quantity from 1 to 10,000.');
-      if(!['hydropip_tower','nursery_for_hydropip'].includes(input.plantingLocation))fail('Choose where these seeds were planted.');
+      if(!['hydropip_tower','nursery_for_hydropip','raised_bed'].includes(input.plantingLocation))fail('Choose where these seeds were planted.');
       const stage=editing?(input.status||source.status):'sown';
       if(!['sown','germinating','sprouted','growing','harvest_ready','harvesting','harvested','failed','finished'].includes(stage))fail('Choose a supported planting stage.');
       const today=new Intl.DateTimeFormat('en-CA',{timeZone:zone(args.timezone),year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
       if(sowDate>today)fail('Use Planner for future tasks. Enter the date these seeds were actually planted.');
       if(source)review.expected.push({kind:'seed',id:source.id,value:snapshot(source)});
       const estimate=getCropRhythmEstimate({crop,stage,sowDate,date:today})||{};
-      const next=normalizeSeed({...(editing?source:{}),crop,variety:source?.variety||text(input.variety,120),source:source?.source,sourceSeedId:editing?source.sourceSeedId:(source?.id||null),id:editing?source.id:id('seed'),sowDate,seedsSown:count,status:stage,plantingLocation:input.plantingLocation,method:input.plantingLocation==='hydropip_tower'?'direct_sow':'protected_start',packsOnHand:0,
+      const next=normalizeSeed({...(editing?source:{}),crop,variety:source?.variety||text(input.variety,120),source:source?.source,sourceSeedId:editing?source.sourceSeedId:(source?.id||null),id:editing?source.id:id('seed'),sowDate,seedsSown:count,status:stage,plantingLocation:input.plantingLocation,bedName:input.plantingLocation==='raised_bed'?text(input.bedName||source?.bedName,80):null,method:editing?source.method:input.plantingLocation==='nursery_for_hydropip'?'protected_start':'direct_sow',packsOnHand:0,
         expectedHarvestDate:estimate.expectedHarvestStart,expectedHarvestEnd:estimate.expectedHarvestEnd,timingEstimateBasis:estimate.expectedHarvestStart?'crop_stage_estimate':null,notes:text(input.notes,1000),createdAt:editing?source.createdAt:now,updatedAt:now});
-      const detail=s=>(s.seedsSown||'Unknown quantity')+' seeds planted on '+(s.sowDate||'unknown date')+' · '+(s.plantingLocation==='hydropip_tower'?'HydroPip towers':'Started for this grow')+' · '+s.status.replaceAll('_',' ');
-      review.title=editing?'Review planting changes':'Review planting';review.notice=editing?'Only this planting record changes. Owned pack counts stay unchanged.':'A separate planting record will appear in Rhythm. Owned pack counts stay unchanged.';
+      const detail=s=>(s.seedsSown||'Unknown quantity')+' seeds planted on '+(s.sowDate||'unknown date')+' · '+(s.plantingLocation==='raised_bed'?(s.bedName||'Garden bed'):s.plantingLocation==='hydropip_tower'?'Tower':'Nursery')+' · '+s.status.replaceAll('_',' ');
+      review.title=editing?'Review planting changes':'Review planting';review.notice=editing?'Only this planting record changes. Owned pack counts stay unchanged.':'This planting will appear in My Crops. Owned pack counts stay unchanged.';
       review.seeds.push(next);review.rows.push({label:crop+(next.variety?' · '+next.variety:''),before:editing?detail(source):'Not recorded as this planting',after:detail(next)});
       if(next.notes||editing&&source.notes)review.rows.push({label:'Planting note',before:editing?source.notes||'Not recorded':'Not recorded',after:next.notes||'Cleared'});
     }else fail('This action cannot be reviewed here.');

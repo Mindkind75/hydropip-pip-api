@@ -21,7 +21,8 @@ for(const [p,crop,variety] of [[a,'Lettuce','ALPHA ONLY'],[b,'Basil','BETA ONLY'
 }
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn){for(let i=0;i<200;i++){if(await fn())return;await delay(25)}throw Error('Timed out waiting for expected state')}
-const results=[];async function check(name,run){try{await run();results.push({name,pass:true});console.log('PASS '+name)}catch(error){results.push({name,pass:false,error:error.stack});console.error('FAIL '+name+'\n'+error.stack);console.error('Browser state: '+JSON.stringify(await page.evaluate(()=>({status:document.querySelector('#proWorkspaceStatus')?.textContent,estimate:document.querySelector('#estimateStatus')?.textContent,options:Array.from(document.querySelectorAll('#proProjectSelect option')).map(e=>e.value)})))+' errors: '+JSON.stringify(errors));throw error}}
+const results=[];let blocked=false;
+async function check(name,run){if(blocked){results.push({name,skipped:true,reason:"Previous step in this journey failed"});console.log("SKIP "+name+" (previous step failed)");return}try{await run();results.push({name,pass:true});console.log('PASS '+name)}catch(error){blocked=true;results.push({name,pass:false,error:error.stack});console.error('FAIL '+name+'\n'+error.stack);console.error('Browser state: '+JSON.stringify(await page.evaluate(()=>({status:document.querySelector('#proWorkspaceStatus')?.textContent,estimate:document.querySelector('#estimateStatus')?.textContent,options:Array.from(document.querySelectorAll('#proProjectSelect option')).map(e=>e.value)})))+' errors: '+JSON.stringify(errors));}}
 const browser=await chromium.launch(),context=await browser.newContext({viewport:{width:1440,height:960}});
 await context.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
 const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -44,9 +45,15 @@ try{
  await check('Late previous-grow history cannot replace selected history',async()=>{
   let held;await page.route('**/api/pip/projects/'+a.id+'/workspace?*',route=>{held=route});
   await page.locator('#proProjectSelect').selectOption(a.id);await until(()=>!!held);
-  await page.locator('#proProjectSelect').selectOption(b.id);await until(async()=>await page.locator('[data-pro-panel="history"]').getAttribute('aria-busy')==='false');
+  await page.locator('#proProjectSelect').selectOption(b.id);await until(async()=>await page.locator('[data-pro-panel="log"]').getAttribute('aria-busy')==='false');
   await held.continue();await page.unroute('**/api/pip/projects/'+a.id+'/workspace?*');await delay(150);
-  assert.match(await page.locator('#proHistory').innerText(),/BETA ONLY/);assert.doesNotMatch(await page.locator('#proHistory').innerText(),/ALPHA ONLY/);
+  const log=page.locator('[data-pro-page="log"]');
+  if(!await log.isVisible())await page.locator('#notebookAllTools').click();
+  await log.click();
+  await page.locator('#journalNotes>summary').click();
+  assert.match(await page.locator('#proGrowLogList').innerText(),/BETA ONLY/);
+  assert.doesNotMatch(await page.locator('#proGrowLogList').innerText(),/ALPHA ONLY/);
+  await page.locator('[data-pro-page="seeds"]').click();
  });
  await check('A failed grow load leaves actions blocked until a successful retry',async()=>{
   await page.route('**/api/pip/projects/'+a.id+'/workspace?*',route=>route.fulfill({status:503,contentType:'application/json',body:'{"message":"Test outage"}'}));
@@ -60,9 +67,12 @@ try{
   assert.equal(await page.locator('#proSeedForm input[name=id]').inputValue(),'');
  });
  await check('All five calendar views render using the shared recurrence module',async()=>{
-  await page.locator('[data-pro-page="calendar"]').click();for(const view of ['agenda','day','week','month','year'])await page.locator('[data-calendar-view="'+view+'"]').click();
+  await page.locator('[data-pro-page="planner"]').click();
+  await page.locator('[data-rack-key="calendar-views"]>summary').click();
+  for(const view of ['agenda','day','week','month','year'])await page.locator('[data-calendar-view="'+view+'"]').click();
   const actual=await page.evaluate(async()=>{const s=await import('/assets/js/reminder-schedule.js');return s.nextRecurringDate('2026-01-31T14:00:00Z','monthly','2026-01-31T15:00:00Z','America/New_York')});assert.equal(actual,'2026-02-28T14:00:00.000Z');
  });
+ blocked=false;
  async function startTrack(auth=token){await page.goto(base+'/parts-checklist.html');await page.evaluate(t=>window.postMessage({type:'HYDROPIP_TRACK_SESSION',sessionToken:t},location.origin),auth);await page.waitForSelector('body:not(.track-access-pending):not(.track-access-blocked)');await until(async()=>await page.locator('#partsGrid .check').count()>0);await until(async()=>(await page.locator('#estimateStatus').innerText()).includes('up to date'))}
  await check('Checklist checkmarks autosave, then an immediate reload preserves an uncheck',async()=>{
   await startTrack();const box=page.locator('#partsGrid .check').first(),id=await box.getAttribute('data-id');await box.check();await until(async()=>!!(await api('/api/pip/users/me/preferences')).preferences.buildEstimate?.checked[id]);
@@ -82,11 +92,13 @@ try{
   const c=await browser.newContext();await c.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());const p=await c.newPage();await p.goto(base+'/parts-checklist.html');await p.evaluate(t=>window.postMessage({type:'HYDROPIP_TRACK_SESSION',sessionToken:t},location.origin),token);await until(async()=>(await p.locator('#estimateStatus').innerText()).includes('up to date'));assert.equal(await p.locator('#partsGrid .check').first().isChecked(),true);await c.close();
   await page.evaluate(()=>window.postMessage({type:'HYDROPIP_TRACK_SESSION',sessionToken:null},location.origin));await until(async()=>await page.locator('body').evaluate(e=>e.classList.contains('track-access-blocked')));assert.ok(!(await page.locator('#partsGrid .check').first().isChecked()));
  });
+ blocked=false;
  await check('Switching accounts does not import another member progress',async()=>{
   await startTrack(otherToken);assert.ok(!(await page.locator('#partsGrid .check').first().isChecked()));assert.equal((await api('/api/pip/users/me/preferences','GET',undefined,otherToken)).preferences.buildEstimate,null);await page.screenshot({path:path.join(out,'fixed-checklist-account-scope.png')});
  });
+ blocked=false;
  await check('No browser JavaScript exceptions in the fixed journeys',()=>assert.deepEqual(errors,[]));
 }finally{
  fs.writeFileSync(path.join(out,'launch-ui-results.json'),JSON.stringify(results,null,2));await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));
 }
-console.log(`${results.filter(x=>x.pass).length}/${results.length} browser regressions passed`);if(results.some(x=>!x.pass))process.exitCode=1;
+console.log(`${results.filter(x=>x.pass).length}/${results.length} browser regressions passed, ${results.filter(x=>x.skipped).length} skipped`);if(results.some(x=>!x.pass))process.exitCode=1;

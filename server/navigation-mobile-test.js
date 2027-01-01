@@ -50,6 +50,7 @@ try{
   page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await check('Notebook scroll, reachable grow selector, tab keys and dialogs at '+size.width+'×'+size.height,async()=>{
    const f=await open('pro=1&projectId='+a.id,a.id);
+   if(!await f.getByRole('tab',{name:'Profile',exact:true}).isVisible()) await f.locator('#notebookAllTools').click();
    await f.getByRole('tab',{name:'Profile',exact:true}).click();await until(async()=>await f.locator('[data-pro-panel=profile]').evaluate(e=>e.getBoundingClientRect().top<(innerWidth<=900?24:document.querySelector('.workspace-navigation').getBoundingClientRect().bottom+24)));
    await page.screenshot({path:path.join(out,'notebook-'+size.width+'.png')});
    const child=page.frames().find(f=>f.url().startsWith(base));
@@ -63,7 +64,7 @@ try{
    await f.getByRole('tab',{name:'Profile',exact:true}).press('End');await f.locator('#proChatLink').waitFor();
    assert.equal(await f.locator('#proChatLink').getAttribute('aria-selected'),'true');
    const tabBox=await f.locator('#proChatLink').boundingBox();assert.ok(tabBox.x>=0&&tabBox.x+tabBox.width<=size.width+1);
-   await f.locator('#proChatLink').press('Home');assert.equal(await f.getByRole('tab',{name:'Rhythm',exact:true}).getAttribute('aria-selected'),'true');
+   await f.locator('#proChatLink').press('Home');assert.equal(await f.getByRole('tab',{name:'Today',exact:true}).getAttribute('aria-selected'),'true');
    await f.locator('#proProjectSelect').selectOption(b.id);await until(async()=>(await prefs()).lastGrowId===b.id);
    await f.locator('.notebook-ask-pip').click();assert.equal(await f.locator('[data-pro-panel=chat]').isVisible(),true);assert.equal(await f.locator('#proProjectSelect').inputValue(),b.id);
    await f.locator('#proArrangeTabs').click();const dialog=f.locator('#proTabOrderDialog');await dialog.waitFor();const box=await dialog.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=size.height+1);await dialog.press('Escape');

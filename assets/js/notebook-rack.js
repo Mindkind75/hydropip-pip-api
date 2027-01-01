@@ -31,7 +31,12 @@ window.HydroPipRack = {
     }
     const one = selector => root.querySelector(selector);
     const all = selector => [...root.querySelectorAll(selector)];
-    one('#proFocusPanel').before(one('#notebookGuidance'));
+    // The everyday views use the available screen space for the grow. Settings remain in Account.
+    const guidance = one('#notebookGuidance');
+    const account = one('[data-pro-panel=account]');
+    account.append(guidance);
+    unit([guidance], 'Notebook layout', 'Choose everyday, full, or custom tabs', 'guidance');
+    one('.rhythm-hero').after(one('#proFocusPanel'));
 
     // Keep today's tasks and their completion controls visible. Other sections retain a live preview.
     const rhythmHints = {
@@ -42,8 +47,9 @@ window.HydroPipRack = {
     Object.entries(rhythmHints).forEach(([id, fallback]) => {
       const list = one('#' + id), card = list.closest('.rhythm-card');
       const heading = card.querySelector('h3');
-      const title = {proRhythmCrops:'Growing now', proRhythmSow:'Ready to sow', proRhythmMove:'Plant checks', proRhythmRecent:'Recent changes', proRhythmNext:'Coming up', proRhythmBatch:'Reservoir'}[id];
+      const title = {proRhythmCrops:'What’s planted', proRhythmSow:'What to plant next', proRhythmMove:'When to move plants', proRhythmRecent:'Recent changes', proRhythmNext:'Coming up', proRhythmBatch:'Reservoir'}[id];
       const hint = () => {
+        if (id === 'proRhythmBatch') return one('#reservoirCareState').textContent;
         const warning = list.querySelector('.memory-conflict');
         if (warning) return 'Needs attention: ' + warning.textContent;
         const items = list.querySelectorAll('.rhythm-item');
@@ -58,6 +64,17 @@ window.HydroPipRack = {
     const nowCard = one('.rhythm-now'), setupActions = one('.rhythm-hero-actions');
     nowCard.after(setupActions);
     setupActions.after(one('[data-rack-key=rhythm-summary]'));
+
+    const everyday = document.createElement('section');
+    everyday.className = 'today-essentials';
+    everyday.setAttribute('aria-label', 'Your planting and care records');
+    one('.rhythm-hero').after(everyday);
+    ['proRhythmCrops','proRhythmSow','proRhythmMove','proRhythmBatch'].forEach(key => everyday.append(one('[data-rack-key='+key+']')));
+    const other = unit([one('#proFocusPanel'), one('#proPestWatch'), setupActions,
+      one('[data-rack-key=rhythm-summary]'), one('[data-rack-key=proRhythmRecent]'), one('[data-rack-key=proRhythmNext]'), one('[data-rack-key=turnover]')],
+      'More about this grow', 'Grow setup, pest checks, history and upcoming work', 'today-other');
+    everyday.after(other);
+    one('#proRhythmSection').querySelectorAll('.rhythm-section-head,.rhythm-grid').forEach(el => { if (!el.children.length || el.matches('.rhythm-section-head')) el.hidden = true; });
 
     // The required name stays in view. Group the longer profile into familiar subjects.
     const form = one('#proProfileForm');
@@ -88,7 +105,7 @@ window.HydroPipRack = {
       new MutationObserver(() => { if (form.classList.contains('open')) reveal(form); }).observe(form, {attributes:true, attributeFilter:['class']});
     });
     unit([one('.planner-side')], 'Planning tools and supplies', 'Calendar, nutrient calculator and system-care supplies', 'planner-tools');
-    const seasonal = unit([one('#proSeedDashboard')], 'Seasonal planting guide', () => one('#proSeedSeasonSummary').textContent, 'seasonal');
+    const seasonal = one('#proSeedDashboard');
     one('[data-pro-panel=seeds] > .workspace-grid').after(seasonal);
     const seedTips = unit([...all('[data-pro-panel=seeds] .seed-shop-note')], 'Seed inventory and photo tips', 'How packets, planted crops and scanning work', 'seed-tips');
     seasonal.after(seedTips);
@@ -111,6 +128,11 @@ window.HydroPipRack = {
     all('.page-intro').forEach((intro, i) => {
       const text = intro.querySelector(':scope > div > p');
       const guide = intro.querySelector('.notebook-guide');
+      if (intro.closest('#proCalendarSection')) {
+        if (text) text.textContent = 'Choose a date to see its tasks.';
+        if (guide) guide.remove();
+        return;
+      }
       if (text || guide) unit([text, guide], 'About this page', 'Guidance when you need it', 'page-help-' + i).classList.add('unit-help');
     });
     const lists = ['proSeedList'].map(id => {

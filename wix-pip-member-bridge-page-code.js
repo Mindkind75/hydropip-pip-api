@@ -7,7 +7,6 @@ import { getPipAccess } from "backend/pipAccess.web";
 const PIP_HTML_COMPONENT_IDS = ["#pipHtml", "#html1", "#html2", "#iFrame1"];
 const PIP_HTML_SRC = "https://hydropip-pip-api.onrender.com/pip.html?v=launch-20260810-footer-live-id";
 const PIP_PRO_PLAN_ID = "6620618f-b4b7-4224-8554-62563c7d8d54";
-const PIP_PRO_FALLBACK_PAGE = "/pip?pro=1";
 let lastSessionSignature = "";
 let sessionRetryCount = 0;
 let sessionRetryTimer;
@@ -46,7 +45,7 @@ $w.onReady(() => {
     }
 
     if (message.type === "HYDROPIP_PIP_LOGIN_REQUEST") {
-      await handlePipLoginRequest(message.mode);
+      await handlePipLoginRequest(message.mode, pip);
       await sendPipSession(pip);
       return;
     }
@@ -160,7 +159,7 @@ function getPipComponent() {
   return null;
 }
 
-async function handlePipLoginRequest(mode) {
+async function handlePipLoginRequest(mode, pip) {
   if (mode === "logout") {
     await authentication.logout();
     wixLocation.to("/");
@@ -187,7 +186,7 @@ async function handlePipLoginRequest(mode) {
   if (mode === "pro") {
     await checkout.startOnlinePurchase(PIP_PRO_PLAN_ID).catch((error) => {
       console.warn("Pip Pro checkout could not start", error);
-      wixLocation.to(PIP_PRO_FALLBACK_PAGE);
+      pip.postMessage({ type: "HYDROPIP_CHECKOUT_INCOMPLETE" });
     });
     return;
   }

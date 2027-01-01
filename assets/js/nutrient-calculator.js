@@ -187,8 +187,14 @@ import {calculatorInput,initGrowCalculator} from "./nutrient-grow.js";
     return;
   }
 
-  fetch("/api/pip/nutrient-programs", { headers: { Authorization: "Bearer " + token } }).then(function (response) {
-    if (response.status === 401) {
+  var loadNotice=document.querySelector("#programLoadNotice");
+  var calculateButton=form.querySelector('button[type="submit"]');
+  function loadPrograms(){
+    loadNotice.hidden=true;
+    form.inert=true;
+    calculateButton.disabled=true;
+    fetch("/api/pip/nutrient-programs", { headers: { Authorization: "Bearer " + token } }).then(function (response) {
+    if (response.status === 401 || response.status === 403) {
       try { window.sessionStorage.removeItem("hydropipToolSession"); } catch (error) {}
       throw new Error("member_session_required");
     }
@@ -206,6 +212,8 @@ import {calculatorInput,initGrowCalculator} from "./nutrient-grow.js";
     form.program.value = "hydropip_masterblend";
     updateProgramUi();
     form.stage.value = "vegetative";
+    form.inert=false;
+    calculateButton.disabled=false;
     configureAccess();
     renderProgramCards();
     form.addEventListener("submit", calculate);
@@ -219,14 +227,16 @@ import {calculatorInput,initGrowCalculator} from "./nutrient-grow.js";
       markDirty();
     });
     form.addEventListener("input", markDirty);
-    growTools=await initGrowCalculator({form,config,token,updateProgramUi,clearResult:function(){hasCalculated=false;changed.hidden=true;result.innerHTML='<div class="result-empty"><div><strong>Calculate to review this mix.</strong>Check the inputs and the selected grow before saving a batch.</div></div>';}});
+    growTools=await initGrowCalculator({form,config,token,updateProgramUi,clearResult:function(){hasCalculated=false;changed.hidden=true;result.innerHTML='<div class="result-empty"><div><strong>Calculate to review this mix.</strong>Check the inputs and the selected grow before saving a batch.</div></div>';}}).catch(function(){document.querySelector('#nutrientCapacity').textContent='Saved grows are unavailable. You can still calculate a mix.';});
   }).catch(function (caught) {
     if (caught.message === "member_session_required") {
       showMemberGate("Your member session has expired. Sign in again to use the HydroPip calculator. Pip Pro unlocks other systems and nutrient programs.");
       return;
     }
     document.body.classList.remove("access-pending");
-    error.textContent = caught.message;
-    error.hidden = false;
+    loadNotice.hidden=false;
   });
+  }
+  document.querySelector("#retryPrograms").addEventListener("click",loadPrograms);
+  loadPrograms();
 })();

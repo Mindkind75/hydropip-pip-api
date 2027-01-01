@@ -45,10 +45,15 @@ try {
     const require = createRequire(import.meta.url); const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     browser = await chromium.launch({ headless: true }); const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await page.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
-    await check('Signed-in notebook loads the integrated voice panel', async () => {
+    await check('Seed Vault and the field keep the paused voice preview out of the way', async () => {
       await page.goto(base + '/pip.html?pro=1&projectId=' + project.id);
       await page.evaluate(data => window.postMessage({ type: 'HYDROPIP_PIP_SESSION', sessionToken: data.token, member: data.member, subscription: data.subscription }, location.origin), { token, member, subscription });
-      await page.getByRole('button', { name: 'Talk to Pip', exact: true }).waitFor({ timeout: 20000 });
+      await page.waitForSelector('body.pro-active');
+      await page.locator('[data-pro-page="seeds"]').click();
+      await page.waitForSelector('[data-pro-panel="seeds"].active');
+      assert.equal(await page.locator('.pip-voice').count(),0);
+      assert.equal(await page.locator('[data-field-talk]:visible').count(),0);
+      assert.equal(await page.evaluate(()=>Boolean(window.HydroPipVoiceAvailable)),false);
     });
     await page.goto(base + '/voice-fixture'); await page.waitForFunction(() => window.setupVoice);
     await page.evaluate(async () => {

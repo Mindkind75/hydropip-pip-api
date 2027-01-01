@@ -34,8 +34,9 @@
   </section>
   <p class="member-only-note" id="memberOnlyNote" hidden>Free member access covers the complete HydroPip nutrient method. Pip Pro adds other systems, nutrient programs, saved grow history, and personalized planning.</p>
   <section class="panel form-panel" aria-label="Calculator grow"><label for="nutrientGrow">Save calculations for this grow<select id="nutrientGrow"><option value="">Loading grows…</option></select></label><p id="nutrientCapacity"></p><button class="btn secondary" id="useGrowSettings" type="button" disabled>Use grow settings</button><p id="nutrientDraftStatus" role="status"></p><div id="nutrientDraftResolve" hidden><button class="btn secondary" id="retryNutrientDraft" type="button">Retry draft save / keep my inputs</button> <button class="btn secondary" id="reloadNutrientDraft" type="button">Reload saved draft</button></div></section>
+  <div id="programLoadNotice" role="status" hidden><p>The nutrient programs could not load.</p><button class="btn secondary" id="retryPrograms" type="button">Retry loading programs</button></div>
   <section class="layout">
-    <form class="panel form-panel form-grid" id="nutrientForm" novalidate>
+    <form class="panel form-panel form-grid" id="nutrientForm" inert novalidate>
       <div class="group"><p class="group-title">1. Your water and system</p>
         <label for="system">Grow system<select id="system" name="system"></select></label>
         <div class="two"><label for="volume">Prepared batch volume<input id="volume" name="volume" type="number" min="1" max="10000" step="0.1" value="275" required inputmode="decimal"></label><label for="volumeUnit">Unit<select id="volumeUnit" name="volumeUnit"><option value="gallons">Gallons</option><option value="liters">Liters</option></select></label></div>
@@ -59,7 +60,7 @@
       </div>
       <p class="error" id="error" role="alert" hidden></p>
       <p class="changed" id="changed" hidden>Inputs changed. Calculate again for an updated recipe.</p>
-      <button class="btn primary" type="submit">Calculate my nutrient mix</button>
+      <button class="btn primary" type="submit" disabled>Calculate my nutrient mix</button>
     </form>
     <section class="panel result-shell" id="result" aria-live="polite"><div class="result-empty"><div><strong>Your mix will appear here.</strong>Press Calculate to see the amounts, growth-stage guidance, crop targets, mixing order, and instructions for your system.</div></div></section>
   </section>

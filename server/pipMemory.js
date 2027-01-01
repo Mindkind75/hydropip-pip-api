@@ -26,10 +26,10 @@ if (process.env.NODE_ENV === "production" && !process.env.DATABASE_URL) {
 
 export const DEFAULT_WORKSPACE_TAB_ORDER = [
   "rhythm",
-  "profile",
-  "seeds",
   "crops",
+  "seeds",
   "planner",
+  "profile",
   "log",
   "build",
   "account",
@@ -1773,13 +1773,19 @@ async function recordFirstGrowSave(project) {
   catch(error){console.warn('First grow measurement could not be recorded: '+error.message)}
 }
 
-export async function createProject({ user, type, title, systemProfile = {}, subscription = {} } = {}) {
+export async function createProject({ user, type, title, systemProfile = {}, subscription = {}, onboarding } = {}) {
   const savedUser = await upsertUser(user);
   const template = getTemplate(type);
   const gate = checkProjectAccess(template, subscription);
   if (!gate.allowed) return gate;
 
-  const id = makeId("proj");
+  if (onboarding && !subscription.active) return subscriptionRequired("Setting up a grow requires Pip Pro.");
+  if (onboarding && !/^[a-zA-Z0-9_-]{16,100}$/.test(onboarding.requestId || "")) {
+    throw Object.assign(Error("Please reopen grow setup and try again."), {statusCode:400});
+  }
+  const id = onboarding
+    ? "proj_" + createHash("sha256").update(JSON.stringify([savedUser.id, "onboarding", onboarding.requestId])).digest("hex")
+    : makeId("proj");
   const now = nowIso();
   const project = {
     id,
@@ -1793,35 +1799,74 @@ export async function createProject({ user, type, title, systemProfile = {}, sub
     updatedAt: now
   };
 
-  if (usesPostgres()) {
-    const pool = await readyPool();
-    await pool.query(
-      `insert into pip_projects
-       (id, user_id, type, title, status, access, system_profile, created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)`,
-      [
-        project.id,
-        project.userId,
-        project.type,
-        project.title,
-        project.status,
-        project.access,
-        JSON.stringify(project.systemProfile),
-        project.createdAt,
-        project.updatedAt
-      ]
-    );
-    await recordFirstGrowSave(project);
-    return { status: "created", project };
+  const initialSeeds = [];
+  if (onboarding) {
+    if (!Array.isArray(onboarding.currentCrops) || onboarding.currentCrops.length > 30 ||
+        !Array.isArray(onboarding.packs) || onboarding.packs.length > 30) {
+      throw Object.assign(Error("Review the crops and seed packets before saving."), {statusCode:400});
+    }
+    const addSeed = seed => initialSeeds.push(normalizeSeed({...seed, id:makeId("seed"), createdAt:now, updatedAt:now}));
+    const crops = new Set();
+    for (const crop of onboarding.currentCrops) {
+      if (typeof crop !== "string" || !crop.trim() || crop.length > 80) throw Object.assign(Error("Enter a crop name."), {statusCode:400});
+      crops.add(crop.trim());
+    }
+    for (const crop of crops) addSeed({crop, status:"growing", plantingLocation:"hydropip_tower"});
+    const grouped = new Map();
+    for (const pack of onboarding.packs) {
+      if (typeof pack?.crop !== "string" || !pack.crop.trim() || pack.crop.length > 80 ||
+          !Number.isInteger(pack.packsOnHand) || pack.packsOnHand < 1 || pack.packsOnHand > 999) {
+        throw Object.assign(Error("Each packet entry needs a crop and a whole number of packs from 1 to 999."), {statusCode:400});
+      }
+      const crop = pack.crop.trim(), key = crop.toLowerCase();
+      const packsOnHand = (grouped.get(key)?.packsOnHand || 0) + pack.packsOnHand;
+      if (packsOnHand > 999) throw Object.assign(Error("Keep each crop’s packet total at 999 or fewer."), {statusCode:400});
+      grouped.set(key, {crop,packsOnHand,plantingLocation:"seed_vault",status:"on_hand"});
+    }
+    for (const pack of grouped.values()) addSeed(pack);
   }
-
-  const state = readState();
-  state.projects[id] = project;
-  state.reminders[id] = [];
-  state.readings[id] = [];
-  writeState(state);
-  await recordFirstGrowSave(project);
-    return { status: "created", project };
+  let saved = project;
+  if (usesPostgres()) {
+    const client = await (await readyPool()).connect();
+    try {
+      await client.query("begin");
+      const inserted = await client.query(
+        `insert into pip_projects (id,user_id,type,title,status,access,system_profile,created_at,updated_at)
+         values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9) on conflict (id) do nothing returning id`,
+        [id,project.userId,project.type,project.title,project.status,project.access,JSON.stringify(project.systemProfile),now,now]);
+      if (!inserted.rowCount) {
+        const existing = await client.query("select * from pip_projects where id=$1 and user_id=$2", [id, project.userId]);
+        saved = rowToProject(existing.rows[0]);
+      } else if (onboarding) {
+        for (const seed of initialSeeds) await client.query(
+          "insert into pip_seeds (id,project_id,user_id,seed,created_at,updated_at) values ($1,$2,$3,$4::jsonb,$5,$5)",
+          [seed.id,id,project.userId,JSON.stringify(seed),now]);
+        await client.query("update pip_users set preferences=coalesce(preferences,'{}'::jsonb) || $1::jsonb, updated_at=$2 where id=$3",
+          [JSON.stringify({experienceMode:project.systemProfile.experienceMode}),now,project.userId]);
+      }
+      await client.query("commit");
+    } catch (error) { await client.query("rollback"); throw error; }
+    finally { client.release(); }
+  } else {
+    const state = readState();
+    if (state.projects[id]) {
+      const {growResources, ...visible} = state.projects[id];
+      saved = visible;
+    } else {
+      state.projects[id] = project;
+      state.reminders[id] = [];
+      state.readings[id] = [];
+      if (onboarding) {
+        state.seeds ||= {};
+        state.seeds[id] = initialSeeds;
+        const member = state.users[project.userId];
+        member.preferences = {...member.preferences, experienceMode:project.systemProfile.experienceMode};
+      }
+      writeState(state);
+    }
+  }
+  await recordFirstGrowSave(saved);
+  return {status:"created", project:saved};
 }
 
 export async function getProject({ userId, projectId } = {}) {
@@ -3145,7 +3190,7 @@ function normalizeWorkspaceTabOrder(value) {
 }
 
 const NOTEBOOK_TOOLS = ['rhythm','profile','seeds','crops','planner','log','build','account','guide','chat'];
-function normalizeNotebookMode(value,tools) { return ['guided','full','custom'].includes(value) ? value : Array.isArray(tools)?'custom':'full'; }
+function normalizeNotebookMode(value,tools) { return ['guided','full','custom'].includes(value) ? value : Array.isArray(tools)?'custom':'guided'; }
 function normalizeWorkspaceTools(value) { return Array.isArray(value) ? [...new Set(value.filter(key=>NOTEBOOK_TOOLS.includes(key)))] : null; }
 function normalizeWorkspaceStartTab(value) { return NOTEBOOK_TOOLS.includes(value) && value !== 'chat' ? value : 'rhythm'; }
 function normalizeUserPreferences(value) {
@@ -3837,6 +3882,9 @@ export function normalizeSeed(seed = {}) {
     method: cleanOptionalText(seed.method, 40) || "direct_sow",
     seedsSown,
     seedsSprouted,
+    nextBedCheck: cleanOptionalText(seed.nextBedCheck,10),
+    bedName: cleanOptionalText(seed.bedName,80),
+    lastMove: cleanOptionalText(seed.lastMove,200),
     towerPositions: Array.isArray(seed.towerPositions)?[...new Set(seed.towerPositions.filter(v=>Number.isInteger(v)&&v>=0&&v<1600))]:[],
     plantsPlanted: normalizeOptionalNumber(seed.plantsPlanted),
     plantedAt: cleanOptionalText(seed.plantedAt,20),

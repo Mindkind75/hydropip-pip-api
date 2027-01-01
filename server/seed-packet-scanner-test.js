@@ -13,7 +13,9 @@ let browser;
 try{
   const grow=(await api('/projects','POST',{type:'existing_system_setup',title:'Fictional packet batch',systemProfile:{onboardingComplete:true}})).project;
   const other=(await api('/projects','POST',{type:'existing_system_setup',title:'Other grow',systemProfile:{onboardingComplete:true}})).project;
-  const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');browser=await chromium.launch();
+  const playwright=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+  const engine=process.argv.includes('--webkit') ? playwright.webkit : playwright.chromium;
+  browser=await engine.launch();
   const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
@@ -39,6 +41,18 @@ try{
     await review.getByRole('button',{name:'Review seed pack changes',exact:true}).waitFor();
     assert.equal((await api('/projects/'+grow.id+'/seeds')).seeds.length,i-1,'No automatic write');
     assert.equal(await page.locator('[data-pro-panel=seeds]').isVisible(),true);
+    if (i === 1) {
+      await review.getByRole('button',{name:'+ Add a missed packet'}).click();
+      const extra = review.locator('.seed-review-row').last();
+      await review.getByRole('button',{name:'Review seed pack changes',exact:true}).click();
+      assert.match(await review.innerText(), /Packet 2 needs a crop/);
+      assert.equal(await page.locator('.grow-action-dialog[open]').count(), 0);
+      await extra.locator('[name=crop]').fill('Spinach');
+      await extra.locator('[name=packsOnHand]').fill('1.5');
+      await review.getByRole('button',{name:'Review seed pack changes',exact:true}).click();
+      assert.equal(await page.locator('.grow-action-dialog[open]').count(), 0);
+      await extra.getByRole('button',{name:'Remove this seed packet'}).click();
+    }
     await review.getByRole('button',{name:'Review seed pack changes',exact:true}).click();
     await page.getByRole('button',{name:'Save reviewed changes',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('[data-seed-review]').childElementCount===0);
@@ -53,7 +67,9 @@ try{
   await page.locator('[data-seed-status]').filter({hasText:'Fixture: scanner unavailable'}).waitFor();
   assert.equal((await api('/projects/'+grow.id+'/seeds')).seeds.length,15);
   assert.equal(await page.locator('[data-seed-camera]').isEnabled(),true);
-  console.log('PASS Photo failure leaves saved inventory intact and permits another photo');
+  await page.locator('[data-seed-manual]').click();
+  await page.waitForFunction(()=>document.activeElement === document.querySelector('#proSeedForm [name=crop]'));
+  console.log('PASS Incomplete scan rows must be fixed or explicitly removed, and a failed photo offers manual entry');
   fail=false;await page.locator('[data-seed-library-input]').setInputFiles(file);
   await page.locator('[data-seed-review] .seed-review-row').waitFor();
   await page.locator('#proProjectSelect').selectOption(other.id);

@@ -31,6 +31,29 @@ async function api(url, method, body, auth) { const r = await req(url, method, b
 try {
   const a = (await api('/projects', 'POST', { type: 'existing_system_setup', title: 'Grow A', systemProfile: { onboardingComplete: true } })).project;
   const b = (await api('/projects', 'POST', { type: 'existing_system_setup', title: 'Grow B', systemProfile: { onboardingComplete: true } })).project;
+  const setup = {type:'hydropip_build', title:'Atomic setup', systemProfile:{onboardingComplete:true, experienceMode:'guided'},
+    onboarding:{requestId:'retryable-first-setup',currentCrops:['Basil'],packs:[{crop:'Basil',packsOnHand:2},{crop:'basil',packsOnHand:1}]}};
+  const invalid = await req('/projects','POST',{...setup, onboarding:{...setup.onboarding, packs:[...setup.onboarding.packs,{crop:'',packsOnHand:0}]}});
+  assert.equal(invalid.status,400);
+  assert.equal((await api('/projects')).projects.filter(project=>project.title==='Atomic setup').length,0);
+  const setups = await Promise.all(Array.from({length:4},()=>api('/projects','POST',setup)));
+  assert.equal(new Set(setups.map(result=>result.project.id)).size,1);
+  const startupSeeds = (await api('/projects/'+setups[0].project.id+'/seeds')).seeds;
+  assert.equal(startupSeeds.length,2);
+  assert.equal(startupSeeds.find(seed=>seed.plantingLocation==='seed_vault').packsOnHand,3);
+  console.log('PASS Invalid setup writes nothing, concurrent setup replays save one grow with separate planted and owned records');
+  const {buildSeedPlan} = await import('./seedPlan.js');
+  const plan = buildSeedPlan([
+    {id:'a',crop:'Buttercrunch',packsOnHand:null,plantingLocation:'seed_vault'},
+    {id:'b',crop:'Spinach',packsOnHand:0,plantingLocation:'seed_vault'},
+    {id:'c',crop:'Pea',packsOnHand:2,status:'growing',plantingLocation:'raised_bed'},
+    {id:'d',crop:'Malabar spinach',packsOnHand:1,plantingLocation:'seed_vault'}
+  ], {plantNow:[{crop:'Leaf lettuce'},{crop:'Spinach'},{crop:'Pea'}], startNext:[{crop:'Spinach'},{crop:'Malabar spinach',bestSowDate:'2026-12-29'}]},'2026-12-24');
+  assert.deepEqual(plan.planted.map(item=>item.seedId),['c']);
+  assert.deepEqual(plan.owned.map(item=>[item.seedId,item.timing]),[['a','now'],['d','next']]);
+  assert.deepEqual(plan.missing.map(item=>new URL(item.amazonUrl).searchParams.get('k')),['Spinach seeds','Pea seeds']);
+  assert.ok(plan.missing.every(item=>new URL(item.amazonUrl).searchParams.get('tag')==='hydrpip200202-20'));
+  console.log('PASS Seed plan distinguishes planted beds, legacy packets, zero packs, aliases and similar crops');
   const root = '/projects/' + a.id, seed = { crop: 'Lettuce', variety: 'Retry test', packsOnHand: 2 };
   const retries = await Promise.all(Array.from({ length: 6 }, () => api(root + '/seeds', 'POST', { seed, idempotencyKey: 'one-operation' })));
   assert.equal(new Set(retries.map(r => r.seed.id)).size, 1);
@@ -68,6 +91,7 @@ try {
     await field('crop').fill('Basil'); await field('variety').fill('Double tap');
     if (process.argv.includes('--deletion')) {
       await field('notes').fill('TEST-UNSAVED-SEED');
+      if(!await page.locator('[data-pro-page=profile]').first().isVisible())await page.locator('#notebookAllTools').click();
       await page.locator('[data-pro-page=profile]').first().click();
       await page.locator('#proProfileForm [name=title]').fill('TEST-UNSAVED-PROFILE');
       const sibling = await context.newPage();
@@ -102,6 +126,7 @@ try {
       });
       const before = await inspect(page);
       assert.deepEqual(before, {drafts: 7, kept: 5, tool: true});
+      if(!await page.locator('[data-pro-page=account]').first().isVisible())await page.locator('#notebookAllTools').click();
       await page.locator('[data-pro-page=account]').first().click();
       page.on('dialog', dialog => dialog.accept());
       const remove = () => page.locator('#proDeleteData').evaluate(button => button.click());

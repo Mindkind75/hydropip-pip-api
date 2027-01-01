@@ -20,7 +20,8 @@ const hostServer=http.createServer((req,res)=>{
  res.setHeader('Content-Type','text/html');
  res.end('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{width:100%;height:100dvh;border:0;display:block}</style></head><body><iframe id="pip" src="'+base+'/pip.html'+query.replaceAll('&','&amp;')+'"></iframe><script>const session='+JSON.stringify(session)+';addEventListener("message",e=>{if(e.source===pip.contentWindow&&e.origin==='+JSON.stringify(base)+'&&e.data.type==="HYDROPIP_PIP_READY")pip.contentWindow.postMessage(session,'+JSON.stringify(base)+')});</script></body></html>');
 });await new Promise(r=>hostServer.listen(4218,'127.0.0.1',r));
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),browser=await chromium.launch();
+const playwright=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const browser=await (process.env.PIP_TEST_BROWSER==='webkit'?playwright.webkit:playwright.chromium).launch();
 const results=[];let page;
 async function check(name,work){try{await work();results.push({name,pass:true});console.log('PASS '+name)}catch(error){results.push({name,pass:false,error:error.stack});if(page)await page.screenshot({path:path.join(out,'failure.png')});throw error}}
 const prefs=()=>m.getUserPreferences({userId:member.id});
@@ -41,19 +42,47 @@ try{
  for(let i=0;i<8;i++)await m.createProjectSeed({userId:member.id,projectId:a.id,subscription,seed:{crop:'Lettuce',variety:'Packet '+i,packsOnHand:1}});
  const context=await browser.newContext({viewport:{width:390,height:844}});await context.route('**/*',localRoute);page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  let f=await open('pro=1&projectId='+a.id,a.id);
- async function tab(name){await f.getByRole('tab',{name,exact:true}).click();await page.waitForTimeout(450)}
+ async function tab(name){const target=f.getByRole('tab',{name,exact:true});if(!await target.isVisible())await f.locator('#notebookAllTools').click();await target.click();await page.waitForTimeout(450)}
  await check('Colored tabs have distinct colors and scroll away on a phone',async()=>{
   const colors=await f.locator('button.workspace-tab[data-pro-page]:not([hidden])').evaluateAll(nodes=>nodes.map(e=>getComputedStyle(e).backgroundColor));assert.equal(new Set(colors).size,colors.length);
   await page.screenshot({path:path.join(out,'tabs-phone.png')});
-  await tab('Rhythm');assert.equal(await f.locator('.workspace-navigation').evaluate(e=>getComputedStyle(e).position),'static');
+  await tab('Today');assert.equal(await f.locator('.workspace-navigation').evaluate(e=>getComputedStyle(e).position),'static');
   assert.ok((await f.locator('.workspace-navigation').boundingBox()).y<0);
   await page.screenshot({path:path.join(out,'rhythm-phone.png')});
+ });
+ await check('Refills survive retry, grow switches and later water checks',async()=>{
+  await tab('Care');
+  const form=f.locator('#reservoirCareForm'), level=form.locator('[name=level]');
+  await f.locator('#reservoirCareEntry summary').click();
+  await level.selectOption('Full');await form.locator('[name=date]').fill('2026-12-22');
+  await form.locator('[name=note]').fill('After cleaning the pump');
+  let fail=true;
+  await page.route('**/readings',async route=>{
+    if(fail && route.request().method()==='POST'){fail=false;await route.fetch();await route.abort();return}
+    await route.continue();
+  });
+  await form.locator('[type=submit]').click();
+  await f.locator('#reservoirCareStatus').filter({hasText:'retry'}).waitFor();
+  await form.locator('[type=submit]').click();
+  await f.locator('#reservoirCareState').filter({hasText:'Last refill: 2026-12-22'}).waitFor();
+  const records=await m.listProjectReadings({userId:member.id,projectId:a.id});
+  assert.equal(records.filter(item=>item.actualRefillDate==='2026-12-22').length,1);
+  await f.locator('#reservoirCareEntry summary').click();
+  await form.locator('[name=kind]').selectOption('check');await level.selectOption('Half full');
+  await form.locator('[name=date]').fill('2026-12-22');
+  await form.locator('[type=submit]').click();
+  await f.locator('#reservoirCareState').filter({hasText:'Water level: Half full · Last refill: 2026-12-22'}).waitFor();
+  await f.locator('#proProjectSelect').selectOption(b.id);
+  await f.locator('#reservoirCareState').filter({hasText:'Last refill: not recorded'}).waitFor();
+  await f.locator('#proProjectSelect').selectOption(a.id);
+  await f.locator('#reservoirCareState').filter({hasText:'Last refill: 2026-12-22'}).waitFor();
+  await page.unroute('**/readings');
  });
  await check('Profile sections preserve draft fields, reopen on invalid input, and save through the API',async()=>{
   await tab('Profile');const group=f.locator('[data-rack-key="profile-2"]');
   await group.locator('summary').click();await f.locator('[name=reservoirGallons]').fill('42');
   await group.locator('summary').click();assert.equal(await f.locator('[name=reservoirGallons]').inputValue(),'42');
-  await tab('Rhythm');await tab('Profile');assert.equal(await group.getAttribute('open'),null);
+  await tab('Today');await tab('Profile');assert.equal(await group.getAttribute('open'),null);
   await group.locator('summary').click();assert.equal(await f.locator('[name=reservoirGallons]').inputValue(),'42');
   await f.locator('[name=reservoirGallons]').fill('0');await group.locator('summary').click();await f.locator('#proSaveProfile').click();assert.notEqual(await group.getAttribute('open'),null);
   await f.locator('[name=reservoirGallons]').fill('42');await f.locator('#proSaveProfile').click();
@@ -69,7 +98,7 @@ try{
   await f.locator('#proSeedForm button[type=submit]').click();await until(async()=>(await m.listProjectSeeds({userId:member.id,projectId:a.id})).some(s=>s.variety==='Packet 7'&&s.packsOnHand===3));
  });
  await check('Planner add control expands the form and saves its task',async()=>{
-  await tab('Planner');await f.locator('.planner-add-task>summary').click();await f.locator('#proReminderForm [name=title]').fill('Rack test task');await f.locator('#proReminderForm button[type=submit]').click();
+  await tab('Care');await f.locator('.planner-add-task>summary').click();await f.locator('#proReminderForm [name=title]').fill('Rack test task');await f.locator('#proReminderForm button[type=submit]').click();
   await until(async()=>(await m.listProjectReminders({userId:member.id,projectId:a.id})).some(r=>r.title==='Rack test task'));
  });
  await check('Grow Notes add control expands and saves a plant observation',async()=>{
@@ -77,14 +106,14 @@ try{
   await until(async()=>(await m.listProjectReadings({userId:member.id,projectId:a.id})).some(r=>r.plantResponse==='Fictional healthy leaves'));
  });
  await check('Section preferences survive reload and remain separate across grows',async()=>{
-  await tab('Rhythm');const section=f.locator('[data-rack-key=proRhythmBatch]');await section.locator('summary').click();await page.waitForTimeout(100);
-  f=await open('pro=1&projectId='+a.id,a.id);await tab('Rhythm');assert.notEqual(await f.locator('[data-rack-key=proRhythmBatch]').getAttribute('open'),null);
+  await tab('Today');const section=f.locator('[data-rack-key=proRhythmBatch]');await section.locator('summary').click();await page.waitForTimeout(100);
+  f=await open('pro=1&projectId='+a.id,a.id);await tab('Today');assert.notEqual(await f.locator('[data-rack-key=proRhythmBatch]').getAttribute('open'),null);
   await f.locator('#proProjectSelect').selectOption(b.id);await until(async()=>await f.locator('[data-pro-panel=seeds]').getAttribute('aria-busy')==='false');await until(async()=>await f.locator('[data-rack-key=proRhythmBatch]').getAttribute('open')===null);
  });
  await check('All notebook pages fit at phone and desktop widths without script errors',async()=>{
   for(const width of [320,390,1440]){
    await page.setViewportSize({width,height:844});
-   for(const name of ['Rhythm','Profile','Planner','My Crops','Seed Vault','Grow Journal','Growing Guide','Track Build','Account']){
+   for(const name of ['Today','Profile','Care','My Crops','Seed Vault','Grow Journal','Growing Guide','Track Build','Account']){
     await tab(name);assert.ok(await f.locator('body').evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.screenshot({path:path.join(out,name.replaceAll(' ','-').toLowerCase()+'-'+width+'.png')});
    }

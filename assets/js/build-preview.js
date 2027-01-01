@@ -35,5 +35,23 @@
     status.textContent='Assumes buying every listed part, including a used, verified food-grade IBC and galvanized supports; no optional upgrades. Catalog prices last reviewed '+catalog.lastPriceReviewDate+'. Shipping and tax are additional. Parts you already own and local deals can reduce what you spend.';
   }
   if(!priceLabels.length&&!select)return;
-  fetch('/data/build-items.json?v=20261222').then(function(response){if(!response.ok)throw new Error('catalog');return response.json()}).then(function(data){catalog=data;render();if(select)select.addEventListener('change',render)}).catch(function(){if(status)status.textContent='The price list could not load. Refresh to retry, or email info@hydropip.com for help.';priceLabels.forEach(function(label){label.textContent='Parts estimate temporarily unavailable'})});
+  var retry=document.querySelector('#retryParts');
+  async function loadCatalog(){
+    if(select)select.disabled=true;
+    if(retry){retry.hidden=true;status.textContent='Loading the parts list…'}
+    try{
+      var response=await fetch('/data/build-items.json?v=20261222');
+      if(!response.ok)throw Error('catalog');
+      catalog=await response.json();
+      render();
+      if(select)select.disabled=false;
+    }catch{
+      priceLabels.forEach(function(label){label.textContent='Parts estimate temporarily unavailable'});
+      if(status)status.textContent='The parts list could not load. Try again to see your estimate.';
+      if(retry)retry.hidden=false;
+    }
+  }
+  if(select)select.addEventListener('change',render);
+  if(retry)retry.addEventListener('click',loadCatalog);
+  loadCatalog();
 })();

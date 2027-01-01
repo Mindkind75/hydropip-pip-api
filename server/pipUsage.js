@@ -164,11 +164,11 @@ export function monthlyResetAt(now = new Date()) {
 export function makeDailyLimitPayload({ dailyLimit, usedToday, creditsRequired, resetAt } = {}) {
   return {
     error: "pip_daily_limit_reached",
-    message: "You have used today's included Pip AI time. You can continue tomorrow, or add Pip Credits to keep going today.",
+    message: "You have used today's included Pip AI time. You can continue when your allowance resets.",
     dailyLimit,
     usedToday,
     creditsRequired,
-    canTopUp: true,
+    canTopUp: false,
     resetAt: resetAt || dailyResetAt()
   };
 }
@@ -178,7 +178,7 @@ export function makeMonthlyLimitPayload({ monthlyLimit, usedThisMonth, creditsRe
     error: global ? "pip_global_monthly_limit_reached" : "pip_monthly_limit_reached",
     message: global
       ? "Pip AI is temporarily paused because HydroPip reached its monthly safety limit. Local build guidance remains available."
-      : "You have used this month's Pip AI allowance. Pip Credits cannot bypass this safety cap; your allowance resets next month.",
+      : "You have used this month's Pip AI allowance. Your allowance resets next month.",
     monthlyLimit,
     usedThisMonth,
     creditsRequired,

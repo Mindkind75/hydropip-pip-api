@@ -39,25 +39,33 @@ if(process.argv.includes('--ui')){
  await page.locator('#proArrangeTabs').click();await page.locator('#notebookStartTab').selectOption('seeds');await page.locator('#proTabOrderForm button[type=submit]').click();await page.locator('#proTabOrderDialog').waitFor({state:'hidden'});
  const second=await device(1280);await second.locator('[data-pro-panel=seeds].active').waitFor();await second.waitForFunction(()=>document.querySelector('#proWorkspaceStatus').textContent.includes('memory ready'));
  assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),false);
+ async function layoutSettings() {
+   const account = second.locator('[data-pro-page=account]');
+   if (!await account.isVisible()) await second.locator('#notebookAllTools').click();
+   await account.click();
+   const layout = second.locator('[data-rack-key=guidance]');
+   if (!await layout.evaluate(box => box.open)) await layout.locator(':scope > summary').click();
+ }
+ await layoutSettings();
  assert.equal(await second.locator('#notebookGuidanceMode').isVisible(),true);
  assert.deepEqual(await second.locator('#notebookGuidanceMode option').allTextContents(),['Guide me','Full notebook','Custom']);
  await second.locator('#notebookGuidanceMode').selectOption('full');await second.waitForFunction(()=>!document.querySelector('#notebookGuidanceMode').disabled);assert.equal(await second.locator('#notebookAllTools').isVisible(),false);assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),true);
 
  const notebookUrl=second.url();await second.locator('#proChatLink').click();await second.locator('[data-pro-panel=chat].active #pipInput').waitFor();assert.equal(second.url(),notebookUrl);assert.equal(await second.locator('#notebookGuidance').isVisible(),false);assert.equal(await second.locator('#proFocusPanel').isVisible(),false);
- await second.locator('#pipInput').fill('Unfinished notebook question');await second.locator('[data-pro-page=seeds]').click();assert.equal(await second.locator('#notebookGuidance').isVisible(),true);await second.locator('#proChatLink').click();assert.equal(await second.locator('#pipInput').inputValue(),'Unfinished notebook question');
+ await second.locator('#pipInput').fill('Unfinished notebook question');await second.locator('[data-pro-page=seeds]').click();assert.equal(await second.locator('#notebookGuidance').isVisible(),false);await second.locator('#proChatLink').click();assert.equal(await second.locator('#pipInput').inputValue(),'Unfinished notebook question');
  await second.locator('#pipInput').fill('How often should I check the pump?');const sent=second.waitForRequest(r=>r.url().endsWith('/api/pip/chat')&&r.method()==='POST');await second.locator('#pipForm button[type=submit]').click();await Promise.race([second.getByRole('button',{name:'Continue',exact:true}).click().catch(()=>{}),second.waitForResponse(r=>r.url().endsWith('/api/pip/chat'))]);assert.equal((await sent).postDataJSON().projectId,p.id);await second.waitForFunction(()=>!document.querySelector('#pipForm button[type=submit]').disabled);
  for(const width of [390,1280]){await second.setViewportSize({width,height:900});assert.equal(await second.locator('#pipInput').isVisible(),true);assert.equal(await second.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);await second.screenshot({path:path.join(out,'notebook-chat-'+width+'.png'),fullPage:true});}
  await second.locator('#proProjectSelect').selectOption(hp.id);await second.waitForFunction(()=>document.querySelector('#proWorkspaceStatus').textContent.includes('memory ready')||document.querySelector('[data-pro-panel=chat]').getAttribute('aria-busy')==='false');await second.locator('#pipInput').fill('How often should I check the pump?');const otherSent=second.waitForRequest(r=>r.url().endsWith('/api/pip/chat')&&r.method()==='POST');await second.locator('#pipForm button[type=submit]').click();await Promise.race([second.getByRole('button',{name:'Continue',exact:true}).click().catch(()=>{}),second.waitForResponse(r=>r.url().endsWith('/api/pip/chat'))]);assert.equal((await otherSent).postDataJSON().projectId,hp.id);await second.waitForFunction(()=>!document.querySelector('#pipForm button[type=submit]').disabled);
- await second.locator('#proProjectSelect').selectOption(p.id);await second.waitForFunction(()=>document.querySelector('[data-pro-panel=chat]').getAttribute('aria-busy')==='false');await second.locator('[data-pro-page=seeds]').click();await second.locator('#proSeedPhotoScan').click();assert.equal(second.url(),notebookUrl);assert.match(await second.locator('#pipInput').inputValue(),/seed packets/);await second.locator('#pipInput').fill('');await second.locator('[data-pro-page=seeds]').click();console.log('PASS Embedded chat, tab draft preservation, phone/desktop fit, selected grow routing and seed scan entry');
- await second.locator('#notebookGuidanceMode').selectOption('guided');await second.waitForFunction(()=>!document.querySelector('#notebookGuidanceMode').disabled);assert.equal(await second.locator('#proFocusPanel').isVisible(),true);assert.equal(await second.locator('#proFocusTools button').count(),1);
+ await second.locator('#proProjectSelect').selectOption(p.id);await second.waitForFunction(()=>document.querySelector('[data-pro-panel=chat]').getAttribute('aria-busy')==='false');await second.locator('[data-pro-page=seeds]').click();await second.locator('#proSeedPhotoScan').click();assert.equal(second.url(),notebookUrl);assert.equal(await second.locator('[data-seed-camera]').isVisible(),true);await second.locator('[data-seed-done]').click();await second.locator('[data-pro-page=seeds]').click();console.log('PASS Embedded chat, tab draft preservation, phone/desktop fit, selected grow routing and seed scan entry');
+ await layoutSettings();await second.locator('#notebookGuidanceMode').selectOption('guided');await second.waitForFunction(()=>!document.querySelector('#notebookGuidanceMode').disabled);await second.locator('[data-pro-page=rhythm]').click();await second.locator('[data-rack-key=today-other]>summary').click();assert.equal(await second.locator('#proFocusPanel').isVisible(),true);assert.equal(await second.locator('#proFocusTools button').count(),1);await layoutSettings();
  await second.locator('#notebookGuidanceMode').selectOption('custom');await second.waitForFunction(()=>!document.querySelector('#notebookGuidanceMode').disabled);assert.equal(await second.getByRole('checkbox',{name:'Hide My Crops',exact:true}).isChecked(),true);
  for(const box of await second.locator('#notebookHiddenChoices input').all())await box.uncheck();
  await second.getByRole('checkbox',{name:'Hide My Crops',exact:true}).check();await second.locator('#notebookSaveHidden').click();await second.waitForFunction(()=>!document.querySelector('#notebookSaveHidden').disabled);assert.equal(await second.locator('#notebookCustomTools').evaluate(el=>el.open),false);await second.locator('#notebookCustomTools summary').click();assert.equal(await second.getByRole('checkbox',{name:'Hide My Crops',exact:true}).isVisible(),true);assert.equal(await second.getByRole('checkbox',{name:'Hide My Crops',exact:true}).isChecked(),true);await second.locator('#notebookSaveHidden').click();await second.waitForFunction(()=>!document.querySelector('#notebookSaveHidden').disabled);assert.equal(await second.locator('#notebookCustomTools').evaluate(el=>el.open),false);assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),false);
- await second.locator('#notebookAllTools').click();assert.equal(await second.locator('#notebookAllTools').innerText(),'Hide tools');assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),true);await second.locator('#notebookAllTools').click();assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),false);
+ await second.locator('#notebookAllTools').click();assert.equal(await second.locator('#notebookAllTools').innerText(),'Fewer tools');assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),true);await second.locator('#notebookAllTools').click();assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),false);
  for(const width of [390,1280]){await second.setViewportSize({width,height:900});assert.equal(await second.locator('#notebookTabRow .workspace-tabs').evaluate(e=>getComputedStyle(e).display),'flex');const tops=await second.locator('#notebookTabRow .workspace-tabs .workspace-tab:visible').evaluateAll(nodes=>nodes.map(e=>Math.round(e.getBoundingClientRect().top)));assert.equal(new Set(tops).size,1);assert.equal(await second.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);}
  await second.screenshot({path:path.join(out,'guidance-desktop.png'),fullPage:true});await second.setViewportSize({width:390,height:900});await second.screenshot({path:path.join(out,'guidance-mobile.png'),fullPage:true});
  assert.equal((await ok('/users/me/preferences')).preferences.notebookMode,'custom');
- await second.reload();await second.evaluate(d=>window.postMessage(d,location.origin),{type:'HYDROPIP_PIP_SESSION',sessionToken:token,member,subscription});await second.locator('[data-pro-panel=seeds].active').waitFor();await second.waitForFunction(()=>document.querySelector('#proWorkspaceStatus').textContent.includes('memory ready'));assert.equal(await second.locator('#notebookGuidanceMode').inputValue(),'custom');assert.equal(await second.locator('#notebookCustomTools').evaluate(el=>el.open),false);assert.equal(await second.locator('#notebookCustomTools summary').isVisible(),true);assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),false);
+ await second.reload();await second.evaluate(d=>window.postMessage(d,location.origin),{type:'HYDROPIP_PIP_SESSION',sessionToken:token,member,subscription});await second.locator('[data-pro-panel=seeds].active').waitFor();await second.waitForFunction(()=>document.querySelector('#proWorkspaceStatus').textContent.includes('memory ready'));assert.equal(await second.locator('#notebookGuidanceMode').inputValue(),'custom');assert.equal(await second.locator('#notebookCustomTools').evaluate(el=>el.open),false);assert.equal(await second.locator('[data-pro-page=crops]').isVisible(),false);await layoutSettings();assert.equal(await second.locator('#notebookCustomTools summary').isVisible(),true);await second.locator('[data-pro-page=seeds]').click();
  console.log('PASS Three guidance modes, checkbox-to-hide, conditional All tools / Hide tools, one row on phone and desktop, persisted custom settings');
 
  await second.locator('[data-seed-id="'+seed.id+'"] [data-seed-action=edit]').click();await second.locator('#proSeedForm [name=variety]').fill('My pending edit');
@@ -69,8 +77,57 @@ if(process.argv.includes('--ui')){
  const freshProjects=await m.listProjects({userId:fresh.id});const freshProject=freshProjects[0];assert.ok(freshProject);for(const key of ['towerCount','plantSites','reservoirGallons','medium','nutrientBrand'])assert.equal(freshProject.systemProfile[key],null,key);assert.equal((await m.listProjectReminders({userId:fresh.id,projectId:freshProject.id})).length,0);
  assert.equal(await newPage.locator('[data-pro-panel=planner]').getAttribute('aria-busy'),'false');
  const guided={id:'guided-choice-'+Date.now(),name:'Guided grower'},guidedPage=await device(390,issuePipSession({member:guided,subscription}),guided);
- await guidedPage.locator('#pipProOnboardingDialog').waitFor({state:'visible'});for(let step=0;step<4;step++)await guidedPage.locator('#pipProOnboardingNext').click();await guidedPage.locator('#pipProOnboardingFinish').click();await guidedPage.locator('#pipProOnboardingDialog').waitFor({state:'hidden'});
- const guidedProject=(await m.listProjects({userId:guided.id}))[0];for(const key of ['towerCount','plantSites','reservoirGallons','medium','nutrientBrand'])assert.equal(guidedProject.systemProfile[key],null,key);assert.equal((await m.listProjectReminders({userId:guided.id,projectId:guidedProject.id})).length,0);
+ await guidedPage.locator('#pipProOnboardingDialog').waitFor({state:'visible'});
+ const setup = guidedPage.locator('#pipProOnboardingForm');
+ await setup.locator('[name=title]').fill('Retry garden');
+ await guidedPage.locator('#pipProOnboardingNext').click();
+ await setup.locator('[name=growZone]').selectOption('9');
+ await guidedPage.locator('#pipProOnboardingNext').click();
+ await setup.locator('[name=currentCrops][value=tomatoes]').check();
+ await guidedPage.locator('#pipProOnboardingNext').click();
+ await setup.locator('[name=seedPacks]').fill('Basil, 2\nLettuce, 1');
+ await guidedPage.locator('#pipProOnboardingNext').click();
+ const retries = [];
+ await guidedPage.route('**/api/pip/projects', async route => {
+   if (route.request().method() !== 'POST') return route.continue();
+   retries.push(route.request().postDataJSON().onboarding.requestId);
+   if (retries.length === 1) { await route.fetch(); return route.abort(); }
+   return route.continue();
+ });
+ await guidedPage.locator('#pipProOnboardingFinish').click();
+ await guidedPage.locator('#pipProOnboardingFeedback').filter({hasText:'retry'}).waitFor();
+ await guidedPage.locator('#pipProOnboardingFinish').click();
+ await guidedPage.locator('#pipProOnboardingDialog').waitFor({state:'hidden'});
+ assert.equal(retries.length,2);assert.equal(retries[0],retries[1]);
+ const guidedProjects = await m.listProjects({userId:guided.id});
+ assert.equal(guidedProjects.length,1);
+ const guidedProject = guidedProjects[0];
+ for(const key of ['towerCount','plantSites','reservoirGallons','medium','nutrientBrand'])assert.equal(guidedProject.systemProfile[key],null,key);
+ assert.equal((await m.listProjectReminders({userId:guided.id,projectId:guidedProject.id})).length,0);
+ const seeds = () => m.listProjectSeeds({userId:guided.id,projectId:guidedProject.id});
+ const planted = (await seeds()).filter(item=>item.plantingLocation==='hydropip_tower');
+ assert.equal(planted.length,1);
+ assert.deepEqual((await seeds()).filter(item=>item.plantingLocation==='seed_vault').map(item=>item.packsOnHand).sort(),[1,2]);
+ if (await guidedPage.locator('#pipProCelebrationDialog').isVisible()) await guidedPage.keyboard.press('Escape');
+ await guidedPage.locator('[data-pro-page=seeds]').click();
+ const vault = guidedPage.locator('#proSeedList');
+ await vault.locator('[data-seed-id]').first().waitFor();
+ assert.match(await guidedPage.locator('#proSeedPlanted').innerText(), /Tomato/i);
+ const missing = guidedPage.locator('[data-seed-shop]').first();
+ const link = new URL(await missing.getAttribute('href'));
+ assert.equal(link.searchParams.get('tag'),'hydrpip200202-20');
+ assert.match(link.searchParams.get('k'), / seeds$/);
+ assert.equal(await guidedPage.locator('#proSeedDisclosure').isVisible(),true);
+ await vault.locator('[data-seed-action=delete]').first().click();
+ const removal = guidedPage.locator('#proSeedRemoveDialog');
+ await removal.getByRole('button',{name:'Keep packets'}).click();
+ assert.equal((await seeds()).length,3);
+ const removed = guidedPage.waitForResponse(response=>response.request().method()==='DELETE');
+ await vault.locator('[data-seed-action=delete]').first().click();
+ await removal.getByRole('button',{name:'Remove entry'}).click();await removed;
+ assert.equal((await seeds()).length,2);
+ assert.equal((await seeds()).some(item=>item.id===planted[0].id),true);
+ console.log('PASS Dropped setup response replays one complete grow; vault shows growing crops and tagged seed links; removal needs confirmation');
  assert.deepEqual(errors,[]);await page.screenshot({path:path.join(out,'choice-mobile.png'),fullPage:true});console.log('PASS Phone favorites, second-device opening tab, retained stale-edit draft, equipment-free new notebook; '+out);
 }
 }finally{await browser?.close();await new Promise(r=>server.close(r));await m.closeMemoryForTests();}

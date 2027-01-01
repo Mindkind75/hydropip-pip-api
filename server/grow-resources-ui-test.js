@@ -5,6 +5,12 @@ export async function runGrowUiChecks({base,user,pro,token,grow,second,ok,check,
   await context.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());page.on('pageerror',error=>errors.push(error.message));
   const until=async fn=>{for(let i=0;i<160;i++){if(await fn())return;await new Promise(r=>setTimeout(r,50));}throw Error('Timed out waiting for the expected saved state');};
   const calculator=async id=>{await page.goto(base+'/nutrient-calculator.html?projectId='+id+'#session='+encodeURIComponent(token));await until(async()=>!(await page.locator('#nutrientGrow').isDisabled())&&await page.locator('#nutrientCapacity').innerText()!=='');};
+  async function openBuild(frame){
+    const build=frame.locator('[data-pro-page="build"]');
+    await build.waitFor({state:'attached'});
+    if(!await build.isVisible())await frame.locator('#notebookAllTools').click();
+    await build.click();
+  }
   const resource=async (id=grow.id)=>(await ok('/projects/'+id+'/resources')).resources;
   try {
     await check('Browser canonical redirect preserves the selected grow and restores its 10 gallon draft',async()=>{await calculator(grow.id);assert.match(page.url(),new RegExp('projectId='+grow.id));assert.equal(await page.locator('#nutrientGrow').inputValue(),grow.id);assert.equal(await page.locator('#volume').inputValue(),'10');});
@@ -30,7 +36,7 @@ export async function runGrowUiChecks({base,user,pro,token,grow,second,ok,check,
       await page.locator('#buildGrowSelect').selectOption(second.id);await until(async()=>await page.locator('#buildGrowAttach').isVisible());assert.equal((await resource(second.id)).build,undefined);await page.locator('#buildCopyAccount').click();await until(async()=>Boolean((await resource(second.id)).build));assert.equal((await resource(second.id)).build.options.towers,3);
     });
     await check('What Pip knows shows sources and profile changes require an explicit reviewed save',async()=>{
-      await page.goto(base+'/batch-three-pro');const frame=page.frameLocator('#pip');await until(async()=>await frame.locator('body').getAttribute('class').then(value=>value.includes('pro-active')));await frame.locator('[data-pro-page="build"]').click();await frame.getByRole('button',{name:'What Pip knows about this grow',exact:true}).click();await frame.getByRole('button',{name:'Review a profile change',exact:true}).waitFor();
+      await page.goto(base+'/batch-three-pro');const frame=page.frameLocator('#pip');await until(async()=>await frame.locator('body').getAttribute('class').then(value=>value.includes('pro-active')));await openBuild(frame);await frame.getByRole('button',{name:'What Pip knows about this grow',exact:true}).click();await frame.getByRole('button',{name:'Review a profile change',exact:true}).waitFor();
       assert.match(await frame.locator('#growMemoryContent').innerText(),/37/);assert.match(await frame.locator('#growMemoryContent').innerText(),/Saved records to check/);
       await frame.getByRole('button',{name:'Review a profile change',exact:true}).click();await frame.locator('#growMemoryForm [name="reservoirGallons"]').fill('42');await frame.getByRole('button',{name:'Review changes',exact:true}).click();assert.equal((await ok('/projects/'+grow.id)).project.systemProfile.reservoirGallons,37);
       await frame.getByRole('button',{name:'Save to profile',exact:true}).click();await until(async()=>(await ok('/projects/'+grow.id)).project.systemProfile.reservoirGallons===42);
@@ -44,7 +50,7 @@ export async function runGrowUiChecks({base,user,pro,token,grow,second,ok,check,
     });
     await check('Mobile calculator and memory panel fit a narrow screen',async()=>{
       await page.setViewportSize({width:390,height:844});await calculator(grow.id);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:path.join(out,'calculator-mobile.png'),fullPage:true});
-      await page.goto(base+'/batch-three-pro');const frame=page.frameLocator('#pip');await frame.locator('[data-pro-page="build"]').click();await frame.getByRole('button',{name:'What Pip knows about this grow',exact:true}).click();await frame.getByRole('button',{name:'Review a profile change',exact:true}).waitFor();const box=await frame.locator('.grow-memory-dialog').boundingBox();assert.ok(box.width<=390);await page.screenshot({path:path.join(out,'memory-mobile.png')});
+      await page.goto(base+'/batch-three-pro');const frame=page.frameLocator('#pip');await openBuild(frame);await frame.getByRole('button',{name:'What Pip knows about this grow',exact:true}).click();await frame.getByRole('button',{name:'Review a profile change',exact:true}).waitFor();const box=await frame.locator('.grow-memory-dialog').boundingBox();assert.ok(box.width<=390);await page.screenshot({path:path.join(out,'memory-mobile.png')});
       await page.goto(base+'/batch-three-chat');await until(async()=>await frame.locator('#pipConversationSelect option').count()>=8 && await frame.locator('#pipLog .msg.user').count()>0);await frame.locator('#pipInput').waitFor();const trigger=frame.getByRole('button',{name:'What Pip knows',exact:true}),triggerBox=await trigger.boundingBox();assert.ok(triggerBox.x>=0&&triggerBox.x+triggerBox.width<=390);const composer=await frame.locator('#pipInput').boundingBox();assert.ok(composer.y+composer.height<844,'Chat composer must remain inside the mobile viewport');await page.screenshot({path:path.join(out,'chat-mobile.png')});
     });
     await check('No browser exceptions in Batch 3 journeys',async()=>assert.deepEqual(errors,[]));
