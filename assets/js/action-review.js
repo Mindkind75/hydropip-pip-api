@@ -5,15 +5,21 @@ export function initActionReview({request,context,onSaved,openSource}){
   dialog.innerHTML='<div class="grow-memory-head"><h2 id="growActionTitle">Review grow action</h2><button class="btn" type="button" data-action-close>Close</button></div><div data-action-body></div><p role="status" data-action-status></p>';
   document.body.append(dialog);
   const body=dialog.querySelector('[data-action-body]'),status=dialog.querySelector('[data-action-status]');
-  let owner,projectId,version=0,review,action;
+  let owner,projectId,version=0,review,action,completion;
   const matches=()=>owner===context().memberId&&projectId===context().projectId;
   const failScope=()=>{if(!matches()){reset();throw Error('The selected account or grow changed. Reopen this action in its original grow.');}};
   const path=()=>'/api/pip/projects/'+encodeURIComponent(projectId)+'/action-reviews';
-  function reset(){version++;review=null;action=null;dialog.close();body.textContent='';}
+  function reset(){version++;review=null;action=null;completion=null;dialog.close();body.textContent='';}
   dialog.querySelector('[data-action-close]').addEventListener('click',()=>{if(!dialog.querySelector('[data-saving]'))reset();});
   dialog.addEventListener('cancel',event=>{if(dialog.querySelector('[data-saving]'))event.preventDefault();else reset();});
   function begin(){reset();const ctx=context();if(!ctx.memberId||!ctx.projectId)throw Error('Select a grow first.');owner=ctx.memberId;projectId=ctx.projectId;status.textContent='';dialog.showModal();return version;}
   function success(){
+    if(completion){
+      body.innerHTML='<h3>Saved to '+esc(review.grow)+'</h3><p>Move the saved packets aside. You can take the next photo without leaving Seed Vault.</p><button class="btn primary" type="button" data-next-packet>Back to Seed Vault</button>';
+      status.textContent='Seed packets saved successfully.';
+      body.querySelector('[data-next-packet]').onclick=()=>{if(!matches())return reset();dialog.close();completion();};
+      return;
+    }
     body.innerHTML='<h3>Saved to '+esc(review.grow)+'</h3><p>Your reviewed changes are saved. Pip and Rhythm can use the updated records.</p><button class="btn primary" type="button" data-open-rhythm>Open Rhythm</button>';
     status.textContent='Saved successfully.';
     body.querySelector('[data-open-rhythm]').addEventListener('click',()=>{if(!matches())return reset();dialog.close();openSource('rhythm',projectId);});
@@ -40,14 +46,15 @@ export function initActionReview({request,context,onSaved,openSource}){
       const data=await request(path()+'/'+encodeURIComponent(review.id)+'/apply',{method:'POST',body:JSON.stringify({confirm:true,reviewRevision:review.revision})});
       if(started!==version)return;failScope();review=data.review;success();
       // A successful write remains successful even if the follow-up refresh fails.
-      try{await onSaved(projectId);}catch{if(started===version)status.textContent='Saved. Reopen Rhythm to refresh its display.';}
+      try{await onSaved(projectId,action);}catch{if(started===version)status.textContent='Saved. Reopen your grow to refresh its display.';}
+      if(started===version&&matches()&&completion){const done=completion;reset();done();}
     }catch(error){
       if(started!==version)return;delete button.dataset.saving;status.textContent=error.message;
       body.querySelector('[data-action-cancel]').disabled=false;button.disabled=false;
       if(error.status===409){button.textContent='Review current records';button.replaceWith(button.cloneNode(true));body.querySelector('[data-action-confirm]').addEventListener('click',()=>prepare(action,version,true));}
     }
   }
-  async function open(value){const started=begin();await prepare(value,started);}
+  async function open(value,options={}){const started=begin();completion=options.onComplete||null;await prepare(value,started);}
   function planting(seed){
     begin();const editing=Boolean(seed?.id&&seed.plantingLocation&&seed.plantingLocation!=='seed_vault');
     body.innerHTML='<p class="action-grow">Grow: <strong>'+esc(context().title)+'</strong></p><form data-planting-form><h3>Plant in this grow</h3><p>Record seeds already planted. For a future planting date, add a Planner task.</p><label>Crop<input name="crop" required maxlength="80" value="'+esc(seed?.crop||'')+'" '+(seed?.id?'readonly':'')+'></label><label>Variety<input name="variety" maxlength="120" value="'+esc(seed?.variety||'')+'" '+(seed?.id?'readonly':'')+'></label><label>Date planted<input name="sowDate" type="date" required max="'+today()+'" value="'+today()+'"></label><label>Seeds planted<input name="seedsSown" type="number" required min="1" max="10000" step="1" placeholder="Number of seeds"></label><label>Planted in<select name="plantingLocation"><option value="hydropip_tower">HydroPip towers</option><option value="nursery_for_hydropip">Started for this grow</option></select></label><label>Planting note (optional)<textarea name="notes" maxlength="1000"></textarea></label><p>Owned seed packs stay in the Seed Vault. This creates a separate planting record.</p><button class="btn primary" type="submit">Review planting</button></form>';

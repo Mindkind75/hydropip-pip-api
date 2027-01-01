@@ -57,15 +57,15 @@ try{
    assert.ok(measurements.body<=size.height+1);assert.ok(measurements.root<=size.height+1);assert.ok(measurements.width<=size.width+1);assert.ok(measurements.scroll>0);
    if(size.width<=900){
     const nav=await f.locator('.workspace-navigation').boundingBox();assert.ok(nav.y+nav.height<=0,'Phone tabs scroll away with the content');
-    await f.locator('#pipReturnTop').click();await until(async()=>await f.locator('#proProjectSelect').evaluate(e=>e.getBoundingClientRect().top>=0));
+    assert.equal(await f.locator('#pipReturnTop').isVisible(),false);await f.locator('[data-pro-panel=profile] .notebook-return-tabs').click();await until(async()=>await f.locator('#proProjectSelect').evaluate(e=>e.getBoundingClientRect().top>=0));
    }
    const selectBox=await f.locator('#proProjectSelect').boundingBox();assert.ok(selectBox.y>=0&&selectBox.y+selectBox.height<size.height);assert.ok(selectBox.height>=44);
-   await f.getByRole('tab',{name:'Profile',exact:true}).press('End');await f.getByRole('tab',{name:'Account',exact:true}).waitFor();
-   assert.equal(await f.getByRole('tab',{name:'Account',exact:true}).getAttribute('aria-selected'),'true');
-   const tabBox=await f.getByRole('tab',{name:'Account',exact:true}).boundingBox();assert.ok(tabBox.x>=0&&tabBox.x+tabBox.width<=size.width+1);
-   await f.getByRole('tab',{name:'Account',exact:true}).press('Home');assert.equal(await f.getByRole('tab',{name:'Rhythm',exact:true}).getAttribute('aria-selected'),'true');
+   await f.getByRole('tab',{name:'Profile',exact:true}).press('End');await f.locator('#proChatLink').waitFor();
+   assert.equal(await f.locator('#proChatLink').getAttribute('aria-selected'),'true');
+   const tabBox=await f.locator('#proChatLink').boundingBox();assert.ok(tabBox.x>=0&&tabBox.x+tabBox.width<=size.width+1);
+   await f.locator('#proChatLink').press('Home');assert.equal(await f.getByRole('tab',{name:'Rhythm',exact:true}).getAttribute('aria-selected'),'true');
    await f.locator('#proProjectSelect').selectOption(b.id);await until(async()=>(await prefs()).lastGrowId===b.id);
-   assert.match(await f.locator('#proChatLink').getAttribute('href'),new RegExp(b.id));
+   await f.locator('.notebook-ask-pip').click();assert.equal(await f.locator('[data-pro-panel=chat]').isVisible(),true);assert.equal(await f.locator('#proProjectSelect').inputValue(),b.id);
    await f.locator('#proArrangeTabs').click();const dialog=f.locator('#proTabOrderDialog');await dialog.waitFor();const box=await dialog.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=size.height+1);await dialog.press('Escape');
    assert.deepEqual(errors,[]);
   });

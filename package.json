@@ -67,7 +67,8 @@
     "qa:seed-save": "node server/seed-save-test.js",
     "qa:deletion-ui": "node server/seed-save-test.js --ui --deletion",
     "qa:seed-save-ui": "node server/seed-save-test.js --ui",
-    "qa:tower-reset": "node server/tower-reset-test.js"
+    "qa:tower-reset": "node server/tower-reset-test.js",
+    "qa:seed-scan-ui": "node server/seed-packet-scanner-test.js"
   },
   "overrides": {
     "qs": "6.17.2"

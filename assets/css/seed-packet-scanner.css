@@ -1,0 +1,13 @@
+.seed-packet-scanner{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.seed-packet-scanner[hidden]{display:none}
+.seed-scan-controls{display:flex;flex-wrap:wrap;gap:8px}
+.seed-scan-controls button{min-height:44px}
+.seed-packet-scanner [data-seed-preview]{display:block;max-width:100%;width:auto;max-height:180px;object-fit:contain;margin:10px 0}
+.seed-packet-scanner [data-seed-preview][hidden]{display:none}
+.seed-packet-scanner .chat-actions{max-width:100%;margin:10px 0}
+.seed-packet-scanner .seed-review-row{min-width:0}
+.seed-packet-scanner input{max-width:100%;font-size:16px}
+/* Ask Pip lives in the top notebook navigation, never over a form. */
+.garden-pip .workspace-navigation .notebook-ask-pip{position:static;min-height:44px;align-self:start;margin:0 0 8px auto}
+.garden-pip.pro-active .return-top-handle{display:none!important}
+@media(max-width:540px){.seed-packet-scanner .seed-review-row{grid-template-columns:minmax(0,1fr)}.seed-scan-controls .btn{flex:1 1 auto}}
